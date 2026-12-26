@@ -59,18 +59,49 @@ import UniformTypeIdentifiers
 		clock.onFrame = { [weak self] t in self?.update(t) }
 	}
 
-	var isVisible: Bool { panel.isVisible }
+	var isVisible: Bool { panel.isVisible && !departing }
+	private var departing = false
+	private var whenGone: () -> Void = {}
 
 	func show() {
+		guard !isVisible else { return }
+		let turningBack = departing
+		departing = false; whenGone = {}
 		engine.world = WorldScanner.scan(owl: bodySize)
 		let s = NSScreen.main?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1200, height: 800)
-		engine.place(at: CGPoint(x: s.midX, y: s.maxY - bodySize.height * 1.5))
+		engine.arrive(near: CGPoint(x: s.midX, y: s.midY))
+		if turningBack { return }
 		last = 0
+		draw()
 		panel.orderFrontRegardless()
-		clock.start(on: panel.screen)
+		clock.start(on: NSScreen.main)
 	}
 
-	func hide() { clock.stop(); panel.orderOut(nil); sparks.hide(); bubble.hide(); cagePanel.hide(); sounds.stop() }
+	func hide(then: @escaping () -> Void = {}) {
+		guard panel.isVisible else { then(); return }
+		whenGone = then
+		guard !departing else { return }
+		quip(Lines.leaving, chance: 0.8)
+		departing = true
+		engine.leave()
+		DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in
+			guard let self, self.departing else { return }
+			self.finishHiding()
+		}
+	}
+
+	private func finishHiding() {
+		departing = false
+		clock.stop(); panel.orderOut(nil); sparks.hide(); bubble.hide(); cagePanel.hide(); sounds.stop()
+		let then = whenGone
+		whenGone = {}
+		then()
+	}
+
+	var chatAnchor: CGRect {
+		guard !engine.isCaged, let d = engine.destination else { return anchor }
+		return CGRect(x: d.x - bodySize.width / 2, y: d.y, width: bodySize.width, height: bodySize.height)
+	}
 
 	func appearanceChanged() {
 		images = [:]; shown = nil
@@ -79,7 +110,7 @@ import UniformTypeIdentifiers
 	}
 
 	func say(_ text: String, for seconds: Double = 4) {
-		guard isVisible else { return }
+		guard panel.isVisible else { return }
 		bubble.show(text, for: seconds, at: anchor, upsideDown: isUpsideDown)
 		talkUntil = last + min(1.8, Double(text.count) * 0.05)
 	}
@@ -121,7 +152,7 @@ import UniformTypeIdentifiers
 		last = now
 		if now >= scanAt && !scanning {
 			scanning = true
-			scanAt = now + (engine.isAsleep ? 0.5 : 0.1)
+			scanAt = now + 0.1
 			clock.follow(panel.screen)
 			let size = bodySize
 			Task { [weak self] in
@@ -136,6 +167,10 @@ import UniformTypeIdentifiers
 		engine.tick(min(dt, 0.1))
 		handleEvents()
 		draw()
+		if departing {
+			if engine.isAway { finishHiding(); return }
+			if !engine.isLeaving, press == nil, engine.state != .tumbling { engine.leave() }
+		}
 
 		let overOwl = !engine.isCaged && hit(mouse)
 		let overCage = !overOwl && engine.cage.map { cagePanel.contains(mouse, $0) } ?? false
@@ -147,9 +182,7 @@ import UniformTypeIdentifiers
 		bubble.follow(anchor, upsideDown: isUpsideDown)
 		sparks.tidy()
 		chatter(now)
-		let fastest = panel.screen?.maximumFramesPerSecond ?? 60
-		let fps = engine.isAsleep ? 12 : engine.isAirborne ? max(60, fastest) : 60
-		clock.setRate(fps)
+		if let fastest = panel.screen?.maximumFramesPerSecond { clock.setRate(max(60, fastest)) }
 		if let c = engine.cage { cagePanel.draw(c, occupied: engine.isCaged) } else { cagePanel.hide() }
 	}
 
@@ -313,6 +346,7 @@ enum Lines {
 	static let freed = ["Freedom!", "I was about to escape anyway.", "I'm keeping the key.", "The air smells different out here.", "We never speak of this again."]
 	static let refused = ["Bit cramped in here for that.", "Open the door first?", "With these bars?", "I'd love to. Look around, though."]
 	static let hung = ["All the blood's going to my beak.", "Bats do this for fun?", "You're upside down.", "Wheee!", "Is this good for my back?", "Everything looks better this way.", "I can see your crumbs from here."]
+	static let leaving = ["Bye!", "I'll be around.", "Don't touch my sticks.", "Off to see a parliament about a thing.", "Call me if you need me.", "Hoo-dbye!"]
 	static let gifts: [Item: String] = [.letter: "You've got mail! (It's blank.)", .twig: "I found a stick!", .leaf: "This leaf is for you.", .mouse: "I brought a spare mouse."]
 
 	static let questions = [

@@ -139,7 +139,12 @@ import SwiftUI
 			guard let self else { return }
 			if self.owl.isVisible { self.closeChat(); self.owl.hide() } else { self.owl.show() }
 		})
-		m.addItem(MenuAction("Quit Owly") { NSApp.terminate(nil) })
+		m.addItem(MenuAction("Quit Owly") { [weak self] in
+			guard let self else { NSApp.terminate(nil); return }
+			self.closeChat()
+			self.settingsWindow?.close()
+			self.owl.hide { NSApp.terminate(nil) }
+		})
 	}
 
 	private var portraits: [OwlTheme: NSImage] = [:]
@@ -179,7 +184,7 @@ import SwiftUI
 		if !owl.isVisible { owl.show() }
 		owl.engine.listening = true
 		owl.bubble.hide()
-		if !chatPanel.isVisible { chatPanel.place(beside: owl.anchor) }
+		if !chatPanel.isVisible { chatPanel.place(beside: owl.chatAnchor) }
 		chatPanel.makeKeyAndOrderFront(nil)
 		if !chat.files.isEmpty { owl.engine.hold(.file) }
 	}

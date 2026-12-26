@@ -16,7 +16,7 @@ import Foundation
 public enum OwlTheme: String, CaseIterable, Sendable {
 	case cardinal = "Cardinal", barn = "Barn", canary = "Canary", forest = "Forest",
 		 bluebird = "Bluebird", indigo = "Indigo", midnight = "Midnight", snowy = "Snowy", mint = "Mint",
-		 gray = "Gray", dark = "Dark"
+		 pink = "Pink", gray = "Gray", dark = "Dark"
 
 	private var palette: (outline: UInt32, feathers: UInt32, dark: UInt32, light: UInt32, belly: UInt32, speckle: UInt32, iris: UInt32) {
 		switch self {
@@ -29,6 +29,7 @@ public enum OwlTheme: String, CaseIterable, Sendable {
 		case .midnight: (0x15122E, 0x5A4FA3, 0x3E357C, 0x7F74CC, 0xD9D2F7, 0xA69BE0, 0xFFD34D)
 		case .snowy:    (0x3D4663, 0xE9EEF7, 0xB4C0DA, 0xFFFFFF, 0xFFFFFF, 0xC5D0E6, 0x4FA7E8)
 		case .mint:     (0x17403D, 0x4FB79A, 0x2F8877, 0x82D8BD, 0xF4F7DF, 0xB4D9B8, 0xFF9F5A)
+		case .pink:     (0x4A1D3A, 0xF283B2, 0xCB5489, 0xFFB5D3, 0xFFF0F5, 0xF5C3D8, 0x7A5CD6)
 		case .gray:     (0x2A2D33, 0x8A9099, 0x636973, 0xB4BAC3, 0xECEEF1, 0xC3C8CF, 0xF5B82E)
 		case .dark:     (0x0B0C10, 0x2D303B, 0x1B1D25, 0x565C6E, 0x6B7185, 0x4B5061, 0x5CE1E6)
 		}

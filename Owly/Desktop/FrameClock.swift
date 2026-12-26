@@ -12,11 +12,13 @@ import QuartzCore
 	private var link: CADisplayLink?
 	private var display: CGDirectDisplayID = 0
 	private var backup: Timer?
+	private var running = false
 	private var lastFrame: TimeInterval = 0, lastCall: TimeInterval = 0
 	private var activity: NSObjectProtocol?
 
 	func start(on screen: NSScreen?) {
 		stop()
+		running = true
 		attach(to: screen ?? NSScreen.main)
 		stayAwake(rate >= 30)
 		checkSoon(0.05)
@@ -26,6 +28,7 @@ import QuartzCore
 	}
 
 	func stop() {
+		running = false
 		link?.invalidate(); link = nil
 		backup?.invalidate(); backup = nil
 		display = 0; lastFrame = 0; lastCall = 0
@@ -85,7 +88,7 @@ import QuartzCore
 			rescues += 1
 			#endif
 			frame(now)
-			checkSoon(1 / Double(rate))
+			if running { checkSoon(1 / Double(rate)) }
 		} else { checkSoon(0.05) }
 	}
 

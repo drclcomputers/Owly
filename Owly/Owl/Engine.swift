@@ -66,6 +66,7 @@ public final class OwlEngine {
 	private var ledge: Ledge?
 	private struct Flight {
 		var from: CGPoint, c1: CGPoint, c2: CGPoint, to: CGPoint, time: Double, window: Int?
+		var exit = false, free = false		// leaving for good; allowed off the screen
 		func at(_ u: Double) -> CGPoint {
 			let e = CGFloat(u), k = 1 - e
 			let a = k * k * k, b = 3 * k * k * e, c = 3 * k * e * e, d = e * e * e
@@ -88,6 +89,41 @@ public final class OwlEngine {
 	}
 
 	public func place(at p: CGPoint) { pos = p; vel = .zero; ledge = nil; if !isCaged { enter(.falling) } }
+
+	// MARK: Coming and going
+
+	public private(set) var isAway = false
+	public var isLeaving: Bool { state == .flying && flight?.exit == true }
+	public var destination: CGPoint? { state == .flying ? flight?.to : nil }
+
+	public func leave() {
+		guard !isAway, !isLeaving else { return }
+		wake()
+		if isCaged { isCaged = false; events.append(.freed) }
+		plan.removeAll(); item = nil; flight = nil
+		takeOff(to: outside(world.screen(near: pos), from: pos), exit: true)
+	}
+
+	public func arrive(near p: CGPoint) {
+		if !isAway, isLeaving { flight?.exit = false }
+		else { pos = outside(world.screen(near: p), from: p) }
+		isAway = false; isCaged = false; plan.removeAll(); vel = .zero; restUntil = clock
+		guard let l = landing(near: p) else { enter(.falling); return }
+		takeOff(to: CGPoint(x: clampX(p.x, l), y: l.y))
+		flight?.free = true
+	}
+
+	private func outside(_ s: CGRect, from p: CGPoint) -> CGPoint {
+		let gap = size.width * 1.4, y = max(s.minY + size.height, min(s.maxY - size.height * 1.5, p.y + size.height * 1.5))
+		let left = CGPoint(x: s.minX - gap, y: y), right = CGPoint(x: s.maxX + gap, y: y), up = CGPoint(x: p.x, y: s.maxY + size.height)
+		let sides = p.x < s.midX ? [left, right] : [right, left]
+		return (sides + [up]).first { outOfSight($0) } ?? up
+	}
+
+	private func outOfSight(_ p: CGPoint) -> Bool {
+		let him = CGRect(x: p.x - size.width, y: p.y - size.height * 0.2, width: size.width * 2, height: size.height * 1.4)
+		return !world.screens.contains { $0.intersects(him) }
+	}
 
 	public var isAirborne: Bool {
 		switch state { case .flying, .falling, .tumbling, .dragged: true; default: false }
@@ -250,10 +286,10 @@ public final class OwlEngine {
 
 	public func tick(_ dt: Double) {
 		let total = min(dt, 0.25)
-		guard total > 0 else { return }
+		guard total > 0, !isAway else { return }
 		if state == .dragged { dragStep(total) }
 		let n = max(1, Int((total * 60).rounded(.up)))
-		for _ in 0..<n { step(total / Double(n)) }
+		for _ in 0..<n where !isAway { step(total / Double(n)) }
 	}
 
 	private func step(_ dt: Double) {
@@ -275,6 +311,7 @@ public final class OwlEngine {
 		case .hanging(let id): hang(id, dt)
 		}
 		if isCaged { sitInCage(); return }
+		if isAway || (state == .flying && flight?.free == true) { return }
 		switch state {
 		case .dragged, .hanging: break
 		default:
@@ -343,7 +380,7 @@ public final class OwlEngine {
 		else { pos.x += d > 0 ? v : -v }
 	}
 
-	private func takeOff(to p: CGPoint) {
+	private func takeOff(to p: CGPoint, exit: Bool = false) {
 		let d = hypot(p.x - pos.x, p.y - pos.y)
 		guard d > 4 else {
 			if state == .flying { flight = nil; pos = p; settle() }
@@ -355,7 +392,7 @@ public final class OwlEngine {
 		let c1 = CGPoint(x: pos.x + dx * 0.18, y: min(top, pos.y + lift + max(0, dy) * 0.55))
 		let c2 = CGPoint(x: p.x - dx * 0.28, y: min(top, p.y + lift * 0.75 + max(0, -dy) * 0.3))
 		let length = (hypot(c1.x - pos.x, c1.y - pos.y) + hypot(c2.x - c1.x, c2.y - c1.y) + hypot(p.x - c2.x, p.y - c2.y) + d) / 2
-		flight = Flight(from: pos, c1: c1, c2: c2, to: p, time: max(0.6, Double(length / 470)), window: ground(at: p)?.id)
+		flight = Flight(from: pos, c1: c1, c2: c2, to: p, time: max(exit ? 1 : 0.6, Double(length / (exit ? 640 : 470))), window: ground(at: p)?.id, exit: exit, free: exit)
 		ledge = nil; stretch = 1.2; wingbeat = 0; effort = 1
 		events.append(.dust)
 		enter(.flying)
@@ -385,6 +422,10 @@ public final class OwlEngine {
 		let speedy = max(-1, min(1, vel.dx / 620))
 		let lean = -speedy * 0.3 + (abs(f.to.x - f.from.x) > size.width ? way * 0.16 * CGFloat(sin(.pi * landing)) : 0)
 		rotation += (lean * CGFloat(1 - landing * landing) - rotation) * CGFloat(1 - exp(-dt * 11))
+		if f.exit && (u >= 1 || outOfSight(pos)) {
+			flight = nil; vel = .zero; isAway = true
+			return
+		}
 		if u >= 1 {
 			flight = nil; vel = .zero
 			pos = f.to
@@ -408,8 +449,7 @@ public final class OwlEngine {
 		if pos.y < now.y0 { pos.y = now.y0 }
 		if pos.y >= now.y1 {
 			pos.y = now.y1
-			pos.x = now.x + (now.onLeft ? 1 : -1) * size.width * 0.5
-			settle()
+			takeOff(to: CGPoint(x: now.x + (now.onLeft ? 1 : -1) * size.width * 0.5, y: now.y1))
 		}
 	}
 
