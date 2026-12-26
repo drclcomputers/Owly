@@ -1,9 +1,13 @@
+// Copyright (c) 2026 @drclcomputers. All rights reserved.
+//
+// This work is licensed under the terms of the MIT license.
+// For a copy, see <https://opensource.org/licenses/MIT>.
+
 import AppKit
 import ApplicationServices
 import ServiceManagement
 import SwiftUI
 
-/// What the settings window is currently showing.
 @MainActor final class SettingsModel: ObservableObject {
 	private let prefs = Prefs.shared
 	@Published var key = ""
@@ -18,8 +22,6 @@ import SwiftUI
 
 	private func checkAccess() { trusted = AXIsProcessTrusted(); exact = trusted && WorldScanner.dockIsExact }
 
-	/// On some macOS versions the system's own permission prompt never appears, so don't rely on it:
-	/// open the right settings page, show the app to add, and watch for the switch being turned on.
 	func askForAccess() {
 		_ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
 		NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
@@ -128,7 +130,6 @@ struct SettingsView: View {
 		.onChange(of: prefs.provider) { model.load() }
 	}
 
-	/// Set in Xcode: Owly target > General > Identity.
 	private func info(_ key: String) -> String { Bundle.main.object(forInfoDictionaryKey: key) as? String ?? "?" }
 
 	private var modelName: Binding<String> {
