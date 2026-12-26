@@ -18,7 +18,7 @@ import SwiftUI
 		let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
 		if let cg = OwlArt.menuGlyph.cgImage(.barn) {
 			let image = NSImage(cgImage: cg, size: NSSize(width: 16, height: 14))
-			image.isTemplate = true                 // follows the menu bar's colour
+			image.isTemplate = true             
 			image.accessibilityDescription = "Owly"
 			item.button?.image = image
 		}
@@ -34,12 +34,12 @@ import SwiftUI
 			NSMenu.popUpContextMenu(m, with: event, for: view)
 		}
 		owl.onChat = { [weak self] in self?.openChat() }
-		owl.onDrop = { [weak self] url in
-			guard let self else { return }
-			self.chat.file = url
-			self.openChat()
-			self.owl.engine.hold(.file)
+		owl.onDrop = { [weak self] urls in
+			self?.openChat()
+			self?.chat.attach(urls)
 		}
+		chat.onFiles = { [weak self] any in self?.owl.engine.hold(any ? .file : nil) }
+		chat.onPicked = { [weak self] in self?.openChat() }
 		chatPanel.contentView = NSHostingView(rootView: ChatView(model: chat, close: { [weak self] in self?.closeChat() }, settings: { [weak self] in self?.openSettings() }))
 		chatPanel.onEscape = { [weak self] in self?.closeChat() }
 		chat.onWorking = { [weak self] on in
@@ -163,16 +163,16 @@ import SwiftUI
 		owl.bubble.hide()
 		if !chatPanel.isVisible { chatPanel.place(beside: owl.anchor) }
 		chatPanel.makeKeyAndOrderFront(nil)
+		if !chat.files.isEmpty { owl.engine.hold(.file) }
 	}
 
 	private func closeChat() {
 		chatPanel.orderOut(nil)
 		owl.engine.listening = false
-		if chat.step == nil { chat.file = nil; owl.engine.hold(nil) }
+		if chat.step == nil { chat.files = [] }
 	}
 
 	private func openSettings() {
-		// Tuck the chat away. Anything typed or attached is still there next time.
 		chatPanel.orderOut(nil)
 		owl.engine.listening = false
 		if settingsWindow == nil {

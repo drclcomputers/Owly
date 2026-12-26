@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 	let engine: OwlEngine
 	var onMenu: (NSEvent, NSView) -> Void = { _, _ in }
 	var onChat: () -> Void = {}
-	var onDrop: (URL) -> Void = { _ in }
+	var onDrop: ([URL]) -> Void = { _ in }
 
 	private let prefs = Prefs.shared
 	private let panel: GhostPanel
@@ -197,7 +197,7 @@ import UniformTypeIdentifiers
 	}
 
 	private func chatter(_ now: TimeInterval) {
-		if chatterAt < now - 1000 { chatterAt = now + 30 }       
+		if chatterAt < now - 1000 { chatterAt = now + 30 }
 		guard now > chatterAt else { return }
 		chatterAt = now + .random(in: 120...300)
 		if engine.isCalm && !engine.isAsleep { quip(Lines.idle, chance: 1) }
@@ -249,8 +249,9 @@ final class OwlView: SKView {
 
 	override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { .copy }
 	override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-		guard let url = NSURL(from: sender.draggingPasteboard) as URL?, url.isFileURL else { return false }
-		owner?.onDrop(url)
+		let found = sender.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+		guard !found.isEmpty else { return false }
+		owner?.onDrop(found)
 		return true
 	}
 }

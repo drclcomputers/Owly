@@ -53,7 +53,8 @@ You don't need a paid developer account. The project is set to *Sign to Run Loca
 | Hold his head to a window's top edge and let go | He hangs upside down by his feet |
 | Drop him on the cage | Locks him in. Double-click the cage to let him out |
 | Drag the cage to a window's top edge | Hangs it there, swinging |
-| Drop a file on him | He takes it in his beak and opens the chat |
+| Drop files on him | He takes them in his beak and opens the chat |
+| Press **+** in the chat, or type `@` and part of a file name | Gives him files or folders |
 | Press ⌃⌥O, or ⌥-click him | Opens the chat |
 | Right-click him, or click the menu bar owl | Tricks, behaviour, cage, sounds, colours, size and settings |
 
