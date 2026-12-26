@@ -43,15 +43,28 @@ Without Apple Intelligence, everything else still works, and chat can use an API
 
 ## Install
 
-There's no prebuilt download, so you build him yourself:
+### Homebrew
+
+```
+brew install --cask drclcomputers/tap/owly
+```
+
+Owly isn't notarized by Apple, because that needs a paid developer account. The cask clears the quarantine flag macOS puts on downloads, so he opens without a warning. If you'd rather approve him yourself, use the download below.
+
+### Download
+
+1. Get `Owly.zip` from the [latest release](https://github.com/drclcomputers/Owly/releases/latest), unzip it and move Owly to your Applications folder.
+2. Open him. macOS will block him the first time.
+3. Go to **System Settings > Privacy & Security**, scroll down to **Security** and click **Open Anyway**.
+
+### Build from source
 
 1. Clone or download this repository.
-2. Open `Owly.xcodeproj` in Xcode.
-3. Press **Run** (⌘R). No window opens: look for the owl on your desktop and in the menu bar.
-
-To keep him, choose **Product > Archive**, then **Distribute App > Custom > Copy App**, and move Owly to your Applications folder.
+2. Open `Owly.xcodeproj` in Xcode and press **Run** (⌘R).
 
 You don't need a paid developer account. The project is set to *Sign to Run Locally*. If macOS keeps asking for the same permissions after each rebuild, pick your own team under **Signing & Capabilities**.
+
+However you install him, no window opens: look for the owl on your desktop and in the menu bar.
 
 ## Playing with Owly
 
