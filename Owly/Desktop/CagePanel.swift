@@ -1,7 +1,6 @@
 import AppKit
 import SpriteKit
 
-/// The cage's own little window. It sits in front of Owly when he's inside and behind him when he isn't.
 @MainActor final class CagePanel {
     let panel: GhostPanel
     private let view: OwlView
@@ -27,7 +26,6 @@ import SpriteKit
     }
 
     func draw(_ cage: Cage, occupied: Bool, fps: Int) {
-        // Square and big enough for the cage at any tilt.
         let want = (hypot(cage.size.width, cage.size.height) + 8).rounded(.up)
         if want != side { side = want; panel.setContentSize(CGSize(width: want, height: want)) }
         let tex = textures[!occupied] ?? Cage.render(open: !occupied).texture(.barn)
@@ -45,7 +43,6 @@ import SpriteKit
 
     func hide() { if panel.isVisible { panel.orderOut(nil); view.isPaused = true } }
 
-    /// Anywhere inside the outline counts, including between the bars.
     func contains(_ p: CGPoint, _ cage: Cage) -> Bool {
         let q = unrotate(p, about: cage.centre, by: cage.angle)
         return outline.covers(Int(((q.x - cage.centre.x + cage.size.width / 2) / cage.scale).rounded(.down)),
@@ -54,7 +51,6 @@ import SpriteKit
     private let outline = Cage.render(open: false)
 }
 
-/// Turns a screen point back into the upright frame of something tilted by `angle`.
 func unrotate(_ p: CGPoint, about c: CGPoint, by angle: CGFloat) -> CGPoint {
     let dx = p.x - c.x, dy = p.y - c.y, s = sin(-angle), k = cos(-angle)
     return CGPoint(x: c.x + dx * k - dy * s, y: c.y + dx * s + dy * k)

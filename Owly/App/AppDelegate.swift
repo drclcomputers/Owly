@@ -48,7 +48,6 @@ import SwiftUI
 			if !on { self.owl.engine.hold(nil) }
 		}
 		chat.onReply = { [weak self] text in
-			// If the chat was closed meanwhile, he says it out loud instead.
 			guard let self else { return }
 			self.owl.sounds.play(.hoot, volume: 0.35)
 			guard !self.chatPanel.isVisible else { return }
@@ -140,7 +139,6 @@ import SwiftUI
 		m.addItem(i)
 	}
 
-	/// Never shown, but without it ⌘C, ⌘V and friends don't work in text fields.
 	private func editMenu() -> NSMenu {
 		let edit = NSMenu(title: "Edit")
 		edit.addItem(NSMenuItem(title: "Undo", action: Selector(("undo:")), keyEquivalent: "z"))
@@ -150,7 +148,7 @@ import SwiftUI
 		edit.addItem(NSMenuItem(title: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a"))
 		edit.addItem(NSMenuItem(title: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"))
 		let main = NSMenu()
-		main.addItem(NSMenuItem())                  // the app menu's slot
+		main.addItem(NSMenuItem())
 		add(edit, "Edit", to: main)
 		return main
 	}
@@ -189,8 +187,8 @@ import SwiftUI
 		settingsWindow?.makeKeyAndOrderFront(nil)
 	}
 
-	// MARK: Global shortcut (Control-Option-O). This old Carbon call needs no special permission.
-
+	// MARK: Global shortcut
+	
 	private func registerHotKey() {
 		var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
 		InstallEventHandler(GetApplicationEventTarget(), { _, _, _ in
@@ -202,7 +200,6 @@ import SwiftUI
 	}
 }
 
-/// A menu item that runs a closure.
 private final class MenuAction: NSMenuItem {
 	private let run: () -> Void
 	init(_ title: String, detail: String? = nil, on: Bool = false, run: @escaping () -> Void) {

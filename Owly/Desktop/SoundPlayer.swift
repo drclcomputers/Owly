@@ -6,7 +6,7 @@ import AVFoundation
 
     func play(_ s: Sound, volume: Float = 0.5) {
         guard Prefs.shared.sounds else { return }
-        // Don't machine-gun the same sound.
+		
         if let t = lastPlayed[s], Date().timeIntervalSince(t) < 0.08 { return }
         lastPlayed[s] = Date()
         guard let p = players[s] ?? (try? AVAudioPlayer(data: s.wav)) else { return }

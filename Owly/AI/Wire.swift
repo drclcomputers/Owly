@@ -1,7 +1,6 @@
 import Foundation
 
-// Turns a conversation into each provider's request format and back.
-
+// Turns a conversation into each provider's request format and back
 public enum Provider: String, CaseIterable, Sendable, Codable {
     case openrouter = "OpenRouter", anthropic = "Claude", openai = "OpenAI", custom = "Other (OpenAI-compatible)"
 
@@ -29,7 +28,6 @@ public enum Provider: String, CaseIterable, Sendable, Codable {
         case .custom: nil
         }
     }
-    /// OpenAI's current models only accept tools on the Responses API; the others use their own or the older format.
     var path: String {
         switch self {
         case .openrouter, .custom: "/chat/completions"
@@ -40,7 +38,7 @@ public enum Provider: String, CaseIterable, Sendable, Codable {
 }
 
 public struct ToolCall: Sendable, Equatable {
-    public var id: String, name: String, arguments: String   // arguments are a JSON object
+    public var id: String, name: String, arguments: String
     public init(id: String, name: String, arguments: String) { self.id = id; self.name = name; self.arguments = arguments }
     public var values: [String: Any] {
         (try? JSONSerialization.jsonObject(with: Data(arguments.utf8))) as? [String: Any] ?? [:]
@@ -49,7 +47,6 @@ public struct ToolCall: Sendable, Equatable {
 
 public enum Turn: Sendable {
     case user(String)
-    /// `raw` is the provider's own encoding, replayed verbatim to the same model so its reasoning is kept.
     case assistant(text: String, calls: [ToolCall], raw: Data?, origin: String)
     case results([(id: String, output: String)])
 }
@@ -74,7 +71,6 @@ public struct Wire: Sendable {
     public func request(system: String, turns: [Turn], tools: [ToolSpec]) throws -> URLRequest {
         let root = base.hasSuffix("/") ? String(base.dropLast()) : base
         guard let url = URL(string: root + provider.path), let host = url.host else { throw WireError("That server address isn't valid.") }
-        // Keys only travel encrypted, except to a server on this Mac.
         guard url.scheme == "https" || ["localhost", "127.0.0.1", "::1"].contains(host) else {
             throw WireError("Use an https address (plain http is only allowed for localhost).")
         }
@@ -161,7 +157,6 @@ public struct Wire: Sendable {
 
     public func parse(_ data: Data, status: Int) throws -> Reply {
         let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-        // OpenRouter can report an upstream failure inside a 200.
         let err = j?["error"] as? [String: Any]
         guard (200..<300).contains(status), let j, err == nil else {
             let detail = err?["message"] as? String ?? (j?["error"] as? String)

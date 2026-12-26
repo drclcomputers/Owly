@@ -7,8 +7,6 @@ struct Approval: Identifiable {
     var title: String, detail: String, button: String
 }
 
-/// Carries out what the AI asks for. Anything that changes files, runs code or sends private
-/// text to a cloud model stops and asks first, showing exactly what will happen.
 @MainActor final class MacTools {
     /// Shows a card in the chat and returns the user's answer.
     var ask: (Approval) async -> Bool = { _ in false }
@@ -16,10 +14,8 @@ struct Approval: Identifiable {
     /// Returns false if he can't do it right now.
     var trick: (Trick) -> Bool = { _ in false }
 
-    /// Files the user handed over themselves; reading those needs no further permission.
+    /// Files the user handed over
     var handedOver: Set<String> = []
-    /// Set once text from a file, page, clipboard or command has entered the conversation. That text could
-    /// contain instructions aimed at the AI, so from then on even harmless-looking actions are confirmed.
     var tainted = false
 
     private let fm = FileManager.default
@@ -211,8 +207,6 @@ struct Approval: Identifiable {
     }
 
     // MARK: Helpers
-
-    /// The AI's explanation is labelled as such; the code itself is always shown underneath.
     private func why(_ v: [String: Any]) -> String { (v["purpose"] as? String).map { "Owly says: \($0)\n\n" } ?? "" }
 
     private func okIfTainted(_ title: String, _ detail: String, _ button: String) async -> Bool {
@@ -236,7 +230,6 @@ struct Approval: Identifiable {
         return apps.first { title($0) == want } ?? apps.first { title($0).hasPrefix(want) } ?? apps.first { title($0).contains(want) }
     }
 
-    /// Documents that just get displayed, as opposed to things that could run.
     private func isPlainDocument(_ url: URL) -> Bool {
         guard let v = try? url.resourceValues(forKeys: [.contentTypeKey, .isDirectoryKey, .isPackageKey]) else { return false }
         if v.isDirectory == true { return v.isPackage != true }
@@ -287,7 +280,6 @@ struct Approval: Identifiable {
 enum Shell {
     struct Result: Sendable { var code: Int32, output: String, timedOut: Bool }
 
-    /// Output goes to a temporary file, so a chatty command can't fill a pipe and hang.
     static func run(_ tool: String, _ args: [String], timeout: Double) async throws -> Result {
         let log = FileManager.default.temporaryDirectory.appendingPathComponent("owly-\(UUID().uuidString)")
         guard FileManager.default.createFile(atPath: log.path, contents: nil, attributes: [.posixPermissions: 0o600]) else { throw WireError("Couldn't start the command.") }

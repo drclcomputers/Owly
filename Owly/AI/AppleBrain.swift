@@ -5,7 +5,6 @@ import FoundationModels
 
 /// Apple's on-device model (macOS 26 or later with Apple Intelligence turned on).
 enum AppleBrain {
-    /// nil when it's ready to use, otherwise a sentence explaining why not.
     static var problem: String? {
         #if canImport(FoundationModels)
         guard #available(macOS 26.0, *) else { return "The on-device model needs macOS 26 or later." }
@@ -35,8 +34,6 @@ enum AppleBrain {
 }
 
 #if canImport(FoundationModels)
-/// Wraps one of our tool descriptions for Apple's framework. The schema is built at run time rather than
-/// with @Generable, so the same list serves every provider.
 @available(macOS 26.0, *)
 struct AppleTool: Tool {
     typealias Arguments = GeneratedContent

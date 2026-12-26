@@ -94,15 +94,15 @@ struct SettingsView: View {
 				if model.exact {
 					LabeledContent("Dock position", value: "Exact")
 				} else {
-					Slider(value: $prefs.dockTrim, in: -400...400) { Text("Width") }
-					Slider(value: $prefs.dockLift, in: -40...40) { Text("Height") }
+					Slider(value: $prefs.dockTrim, in: -400...400) { Text("Length") }
+					Slider(value: $prefs.dockLift, in: -40...40) { Text("Thickness") }
 					HStack {
 						Button("Show outline") { prefs.onDockTrim() }
 						Button("Reset") { prefs.dockTrim = 0; prefs.dockLift = 0 }
 					}
 					Text(WorldScanner.dockFrame == nil
-						 ? "I can't see a Dock at the bottom of the screen, so there's nothing to line up."
-						 : "I guess the size of your Dock so I can climb it. Move the sliders until the orange outline matches it.")
+						 ? "I can't see your Dock. If it hides automatically, there's nothing to line up."
+						 : "I guess the size of your Dock so I can climb it. Move the sliders until the orange outline matches it. When apps open or close, I adjust the length myself.")
 						.font(.caption).foregroundColor(.secondary)
 					Button(model.waiting ? "Waiting for access…" : "Use the exact position instead…") { model.askForAccess() }
 					if model.waiting || model.trusted {
@@ -113,12 +113,23 @@ struct SettingsView: View {
 					}
 				}
 			}
+			Section("About") {
+				LabeledContent("Version", value: info("CFBundleShortVersionString"))
+				LabeledContent("Build", value: info("CFBundleVersion"))
+				LabeledContent("Developer", value: "drclcomputers")
+				LabeledContent("GitHub") {
+					if let u = URL(string: "https://github.com/drclcomputers") { Link("github.com/drclcomputers", destination: u) }
+				}
+			}
 		}
 		.formStyle(.grouped)
 		.frame(width: 460, height: 640)
 		.onAppear { model.load() }
 		.onChange(of: prefs.provider) { model.load() }
 	}
+
+	/// Set in Xcode: Owly target > General > Identity.
+	private func info(_ key: String) -> String { Bundle.main.object(forInfoDictionaryKey: key) as? String ?? "?" }
 
 	private var modelName: Binding<String> {
 		Binding(get: { prefs.models[prefs.provider.rawValue] ?? "" }, set: { prefs.models[prefs.provider.rawValue] = $0 })

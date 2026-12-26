@@ -11,7 +11,6 @@ import Foundation
 public enum OwlTheme: String, CaseIterable, Sendable {
     case barn = "Barn", snowy = "Snowy", midnight = "Midnight", mint = "Mint"
 
-    /// Maps a grid character to 0xRRGGBB.
     func color(_ c: UInt8) -> UInt32? {
         switch Character(UnicodeScalar(c)) {
         case ".": return nil
@@ -33,7 +32,7 @@ public enum OwlTheme: String, CaseIterable, Sendable {
         case "3": return 0x8B5E34
         case "4": return 0x5FB34A
         case "5": return 0xB9C4D6
-        case "Y": return 0xF2C14E      // brass
+        case "Y": return 0xF2C14E
         case "y": return 0xB9812B
         default: return nil
         }
@@ -50,17 +49,16 @@ public enum Wing: Hashable, Sendable { case folded, up, out, down, hip }
 
 public enum Item: String, CaseIterable, Hashable, Sendable { case letter, twig, leaf, mouse, file }
 
-/// Everything needed to draw one frame.
 public struct Pose: Hashable, Sendable {
     public var eyes: Eyes = .open(dx: 0, dy: 0)
     public var left: Wing = .folded
     public var right: Wing = .folded
     public var footL = 0          // how many pixels the foot is lifted
     public var footR = 0
-    public var bodyDrop = 0       // body lowered onto the feet (sitting, bobbing)
+    public var bodyDrop = 0       // body lowered onto the feet
     public var headDrop = 0
     public var headShift = 0
-    public var headBack = false   // back of the head (owls can do that)
+    public var headBack = false   // back of the head
     public var bodyBack = false
     public var beakOpen = false
     public var blush = false
@@ -87,7 +85,7 @@ public struct Bitmap: Sendable {
         guard x >= 0, y >= 0, x < width, y < height else { return Bitmap.clear }
         return px[y * width + x]
     }
-    /// Between the left and right edges of whatever is drawn on this row (so gaps between bars count).
+	
     public func covers(_ x: Int, _ y: Int) -> Bool {
         guard x >= 0, x < width, y >= 0, y < height else { return false }
         return (0...x).contains { isOpaque($0, y) } && (x..<width).contains { isOpaque($0, y) }
@@ -106,7 +104,6 @@ public struct Bitmap: Sendable {
         }
     }
 
-    /// Premultiplied RGBA, top row first.
     public func rgba(_ theme: OwlTheme) -> [UInt8] {
         var table = [UInt32?](repeating: nil, count: 256)
         for i in 0..<256 { table[i] = theme.color(UInt8(i)) }
@@ -122,12 +119,10 @@ public struct Bitmap: Sendable {
 
 public enum OwlArt {
     public static let width = 48, height = 40
-    /// Feet touch the bottom edge of the canvas. The body is this big, in pixels:
     public static let bodyWidth = 24, bodyHeight = 27
 
-    static let ox = 12, headY = 13, bodyY = 26   // where layers sit on the canvas
+    static let ox = 12, headY = 13, bodyY = 26
 
-    // Left halves; the right half is mirrored.
     static let headFront = [
         "..KK........",
         ".KBBK.......",
@@ -187,7 +182,6 @@ public enum OwlArt {
         "....KKKKDDDD",
     ]
 
-    // Left wings; x is relative to the body's left edge, y to the body's top.
     static let wings: [Wing: (x: Int, y: Int, rows: [String])] = [
         .folded: (-1, 1, [
             "..KK..",
@@ -264,7 +258,6 @@ public enum OwlArt {
         var b = Bitmap(width: width, height: height)
         let by = bodyY + p.bodyDrop, hy = headY + p.bodyDrop + p.headDrop, hx = ox + p.headShift
 
-        // Wings held out sit behind the body; folded ones are drawn on top.
         func wing(_ w: Wing, right: Bool) {
             guard let g = wings[w] else { return }
             let gw = g.rows[0].count
@@ -291,7 +284,7 @@ public enum OwlArt {
 
     private static func face(_ b: inout Bitmap, _ p: Pose, _ hx: Int, _ hy: Int) {
         let ey = hy + 5
-        for (n, ex) in [hx + 3, hx + 14].enumerated() {   // each eye is 7x7
+        for (n, ex) in [hx + 3, hx + 14].enumerated() {
             switch p.eyes {
             case .open(let dx, let dy):
                 eyeball(&b, ex, ey)
@@ -332,7 +325,6 @@ public enum OwlArt {
         if iris { b.stamp(["EEEEE", "EEEEE", "EEEEE", "EEEEE", ".EEE."], x: x + 1, y: y + 1) }
     }
 
-    /// Head-only glyph for the menu bar (single colour, eyes knocked out).
     public static let menuGlyph = Bitmap(rows: [
         "KK............KK",
         "KKKK........KKKK",

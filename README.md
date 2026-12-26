@@ -84,8 +84,8 @@ By default, Owly uses Apple's on-device model. If a request looks too hard for i
 
 ## Good to know
 
-- **Dock position:** he estimates how wide the Dock is. If he misses the edge, adjust the slider in Settings. Accessibility access gives him the exact position, but it's optional.
-- **Dock placement:** he only climbs a visible Dock at the bottom of the screen.
+- **Dock size:** he estimates how big the Dock is. If he misses its edges, adjust the sliders in Settings until the outline matches. Accessibility access gives him the exact position, but it's optional.
+- **Dock placement:** the bottom, left and right all work. He ignores a Dock that hides automatically.
 - **App Sandbox:** it's off on purpose. With it on, he couldn't reach your files or control other apps.
 - **Timers:** they're lost if you quit Owly.
 - **Full-screen apps:** he stays out of them, but the chat shortcut still works.

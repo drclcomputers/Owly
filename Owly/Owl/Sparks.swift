@@ -1,4 +1,3 @@
-/// Little pixel particles.
 public enum Spark: Hashable, Sendable {
     case feather, heart, note, star, zed, puff
     public var bitmap: Bitmap {

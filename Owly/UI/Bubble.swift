@@ -8,7 +8,6 @@ enum Ink {
 	static let accent = Color(red: 0.77, green: 0.39, blue: 0.10)
 }
 
-/// A rectangle with stair-stepped corners.
 struct PixelRect: Shape {
 	var step: CGFloat = 3
 	func path(in r: CGRect) -> Path {
@@ -27,12 +26,9 @@ struct PixelBox: ViewModifier {
 	}
 }
 
-/// Works out where a speech bubble goes. It's always right next to Owly: above his head,
-/// below it when he's upside down, or right beside him when there's no room.
 enum BubblePlacement {
 	enum Side { case above, below, left, right }
 
-	/// `size` is the visible box. Returns the box's origin and which side of him it's on.
 	static func place(_ size: CGSize, owl: CGRect, screen f: CGRect, upsideDown: Bool, gap: CGFloat = 8) -> (origin: CGPoint, side: Side) {
 		func inX(_ x: CGFloat) -> CGFloat { max(f.minX + 4, min(f.maxX - size.width - 4, x)) }
 		func inY(_ y: CGFloat) -> CGFloat { max(f.minY + 4, min(f.maxY - size.height - 4, y)) }
@@ -45,12 +41,11 @@ enum BubblePlacement {
 	}
 }
 
-/// Draws the box, the words and a tail pointing at him. Plain AppKit, so its size is exactly what we measure.
 private final class BubbleView: NSView {
-	static let margin: CGFloat = 8           // room for the tail on every side
+	static let margin: CGFloat = 8
 	var words = NSAttributedString(string: "")
 	var side = BubblePlacement.Side.above
-	var tail: CGFloat = 0                    // where along the edge the tail sits
+	var tail: CGFloat = 0
 
 	override func draw(_ dirtyRect: NSRect) {
 		let box = bounds.insetBy(dx: Self.margin, dy: Self.margin)
@@ -84,7 +79,7 @@ private final class BubbleView: NSView {
 
 	init() {
 		panel.ignoresMouseEvents = true
-		panel.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 2)     // in front of the cage
+		panel.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 2)
 		panel.contentView = view
 	}
 
@@ -97,7 +92,7 @@ private final class BubbleView: NSView {
 		let r = view.words.boundingRect(with: CGSize(width: 210, height: 2000), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
 		box = CGSize(width: r.width.rounded(.up) + 1 + Self.padX * 2, height: r.height.rounded(.up) + Self.padY * 2)
 		until = Date().addingTimeInterval(seconds)
-		move(to: owl, upsideDown)            // in place before it's ever visible
+		move(to: owl, upsideDown)
 		panel.orderFrontRegardless()
 	}
 
@@ -113,7 +108,7 @@ private final class BubbleView: NSView {
 		guard let f = NSScreen.screens.min(by: { distance($0.frame) < distance($1.frame) })?.visibleFrame else { return }
 		let (o, side) = BubblePlacement.place(box, owl: owl, screen: f, upsideDown: upsideDown)
 		let m = BubbleView.margin
-		// The box may be pushed in from the screen edge, but the tail still points at him.
+		
 		let tail = side == .above || side == .below ? m + max(12, min(box.width - 12, owl.midX - o.x)) : m + max(12, min(box.height - 12, owl.midY - o.y))
 		view.side = side
 		view.tail = tail.rounded()

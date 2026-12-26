@@ -2,7 +2,6 @@ import AppKit
 import SpriteKit
 import UniformTypeIdentifiers
 
-/// Owns Owly's little window, feeds him the mouse and the desktop, and draws him.
 @MainActor final class OwlController: NSObject, SKSceneDelegate {
 	let engine: OwlEngine
 	var onMenu: (NSEvent, NSView) -> Void = { _, _ in }
@@ -34,7 +33,7 @@ import UniformTypeIdentifiers
 
 	private var scale: CGFloat { CGFloat(prefs.scale) }
 	private var bodySize: CGSize { CGSize(width: CGFloat(OwlArt.bodyWidth) * scale, height: CGFloat(OwlArt.bodyHeight) * scale) }
-	private var below: CGFloat { 14 * scale }            // room under his feet for tumbling
+	private var below: CGFloat { 14 * scale }
 	private var windowSize: CGSize { CGSize(width: 64 * scale, height: 62 * scale) }
 
 	override init() {
@@ -52,7 +51,6 @@ import UniformTypeIdentifiers
 		scene.scaleMode = .resizeFill
 		scene.delegate = self
 		scene.addChild(sprite)
-		// Pivot around the middle of his body so tumbling looks right.
 		sprite.anchorPoint = CGPoint(x: 0.5, y: CGFloat(OwlArt.bodyHeight) / 2 / CGFloat(OwlArt.height))
 		panel.contentView = view
 		panel.ignoresMouseEvents = true
@@ -84,7 +82,6 @@ import UniformTypeIdentifiers
 		talkUntil = last + min(1.8, Double(text.count) * 0.05)
 	}
 
-	/// Where the chat window should appear.
 	var anchor: CGRect {
 		if engine.isCaged, let c = engine.cage { return c.rect }
 		return CGRect(x: engine.pos.x - bodySize.width / 2, y: engine.pos.y, width: bodySize.width, height: bodySize.height)
@@ -92,7 +89,6 @@ import UniformTypeIdentifiers
 
 	private let dockGuide = DockGuide()
 
-	/// Called while the Dock sliders move: shows the outline, and makes him use the new size straight away.
 	func dockAdjusted() {
 		WorldScanner.refreshDock()
 		dockGuide.show()
@@ -110,7 +106,6 @@ import UniformTypeIdentifiers
 		let dt = last == 0 ? 0 : now - last
 		last = now
 		if now >= scanAt {
-			// Look more often while he is standing on something that might move.
 			engine.world = WorldScanner.scan(owl: bodySize)
 			scanAt = now + (engine.isAsleep ? 0.5 : 0.1)
 		}
@@ -121,7 +116,6 @@ import UniformTypeIdentifiers
 		handleEvents()
 		draw()
 
-		// While he's caged, the cage takes all the clicks.
 		let overOwl = !engine.isCaged && hit(mouse)
 		let overCage = !overOwl && engine.cage.map { cagePanel.contains(mouse, $0) } ?? false
 		let over = overOwl || (engine.isCaged && overCage)
@@ -154,7 +148,6 @@ import UniformTypeIdentifiers
 		panel.setFrameOrigin(CGPoint(x: (engine.pos.x - windowSize.width / 2).rounded(), y: (engine.pos.y + engine.hop - below).rounded()))
 	}
 
-	/// Is this screen point on one of his pixels (give or take a couple)?
 	private func hit(_ point: CGPoint) -> Bool {
 		let p = unrotate(point, about: CGPoint(x: engine.pos.x, y: engine.pos.y + engine.hop + bodySize.height / 2), by: engine.rotation)
 		let x = Int(((p.x - engine.pos.x) / scale + CGFloat(OwlArt.width) / 2).rounded(.down))
@@ -204,13 +197,12 @@ import UniformTypeIdentifiers
 	}
 
 	private func chatter(_ now: TimeInterval) {
-		if chatterAt < now - 1000 { chatterAt = now + 30 }      // first frame: clocks start at an arbitrary value
+		if chatterAt < now - 1000 { chatterAt = now + 30 }       
 		guard now > chatterAt else { return }
 		chatterAt = now + .random(in: 120...300)
 		if engine.isCalm && !engine.isAsleep { quip(Lines.idle, chance: 1) }
 	}
 
-	/// Stroking back and forth without clicking counts as petting.
 	private func feelStroke(_ x: CGFloat, _ now: TimeInterval) {
 		let d = x - stroke.x
 		guard abs(d) > 5 else { return }
@@ -221,8 +213,8 @@ import UniformTypeIdentifiers
 		if stroke.turns >= 4 { stroke.turns = 0; engine.pet() }
 	}
 
-	// MARK: Mouse, forwarded by the view
-
+	// MARK: Mouse
+	
 	func mouseDown(cage: Bool) { press = NSEvent.mouseLocation; grabbed = false; pressedCage = cage }
 	func mouseDragged() {
 		guard let from = press else { return }
@@ -244,7 +236,6 @@ import UniformTypeIdentifiers
 	}
 }
 
-/// Receives clicks and dropped files.
 final class OwlView: SKView {
 	weak var owner: OwlController?
 	var isCage = false

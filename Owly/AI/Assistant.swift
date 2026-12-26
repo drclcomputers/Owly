@@ -61,7 +61,6 @@ import Foundation
     private struct HandOff: Error {}
 
     private func askApple(_ message: String, canHandOff: Bool, done: inout [String]) async throws -> Answer {
-        // The on-device context is small, so send only the last few exchanges, trimmed.
         let past = recent.suffix(3).map { "User: \($0.user.prefix(300))\nOwly: \($0.owl.prefix(300))" }.joined(separator: "\n")
         let prompt = past.isEmpty ? message : "Earlier in this chat:\n\(past)\n\nThe user now says:\n\(message)"
         var specs = Toolbox.onDevice(for: message)
@@ -82,12 +81,10 @@ import Foundation
         try Task.checkCancellation()
         let reply = text.trimmingCharacters(in: .whitespacesAndNewlines)
         remember(message, reply)
-        // Keep the cloud history in step, in case a later question goes there.
         turns += [.user(message), .assistant(text: log.isPrivate ? "(Answered on-device from private content.)" : reply.isEmpty ? "(done)" : reply, calls: [], raw: nil, origin: "apple")]
         return Answer(text: reply.isEmpty ? "Done." : reply, brain: "on-device")
     }
 
-    /// What the on-device model did, in case a cloud model has to take over.
     @MainActor private final class Log {
         var lines: [String] = [], isPrivate = false
         func add(_ call: ToolCall, _ out: String) {
@@ -103,9 +100,7 @@ import Foundation
     }
 
     // MARK: Cloud
-
     private func askCloud(_ message: String, _ wire: Wire) async throws -> Answer {
-        // Work on a copy; it's only kept if the whole exchange succeeds, so a failure can't leave a half-finished turn behind.
         var work = turns + [.user(message)]
         for _ in 0..<14 {
             try Task.checkCancellation()
@@ -132,7 +127,6 @@ import Foundation
 
     private func remember(_ u: String, _ o: String) { recent = Array((recent + [(u, o)]).suffix(6)) }
 
-    /// Keep the last 20 user messages, always cutting at the start of one.
     private func trimmed(_ t: [Turn]) -> [Turn] {
         let starts = t.indices.filter { if case .user = t[$0] { true } else { false } }
         return starts.count > 20 ? Array(t[starts[starts.count - 20]...]) : t

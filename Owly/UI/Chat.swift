@@ -10,7 +10,7 @@ import SwiftUI
     }
     @Published var lines: [Line] = []
     @Published var draft = ""
-    @Published var step: String?              // non-nil while working
+    @Published var step: String?
     @Published var approval: Approval?
     @Published var file: URL?
 
@@ -56,7 +56,7 @@ import SwiftUI
 
     private func request(_ a: Approval) async -> Bool {
         guard !Task.isCancelled else { return false }
-        decide(false)                       // never leave an earlier question hanging
+        decide(false)
         return await withCheckedContinuation { c in answer = c; approval = a }
     }
     func decide(_ yes: Bool) {
@@ -181,7 +181,6 @@ private struct ApprovalView: View {
     }
 }
 
-/// A borderless panel that can still take typing, without pulling focus from the app you're in.
 final class ChatPanel: NSPanel {
     var onEscape: () -> Void = {}
     init() {
@@ -204,7 +203,7 @@ final class ChatPanel: NSPanel {
         let c = CGPoint(x: owl.midX, y: owl.midY)
         let f = (NSScreen.screens.first { $0.frame.contains(c) } ?? NSScreen.main)?.visibleFrame ?? .zero
         var o = CGPoint(x: owl.midX - s.width / 2, y: owl.maxY + 10)
-        if o.y + s.height > f.maxY {          // no room above, so sit beside him
+        if o.y + s.height > f.maxY {       
             o.y = min(owl.minY, f.maxY - s.height)
             o.x = owl.midX > f.midX ? owl.minX - s.width - 24 : owl.maxX + 24
         }

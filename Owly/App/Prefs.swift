@@ -18,9 +18,7 @@ enum BrainMode: String, CaseIterable {
 	@Published var scale: Int { didSet { d.set(scale, forKey: "scale") } }
 	@Published var chatty: Bool { didSet { d.set(chatty, forKey: "chatty") } }
 	@Published var sounds: Bool { didSet { d.set(sounds, forKey: "sounds") } }
-	/// How much wider (or narrower) the Dock is than my estimate, in points.
 	@Published var dockTrim: Double { didSet { d.set(dockTrim, forKey: "dockTrim"); onDockTrim() } }
-	/// How much taller (or shorter).
 	@Published var dockLift: Double { didSet { d.set(dockLift, forKey: "dockLift"); onDockTrim() } }
 	var onDockTrim: () -> Void = {}
 	@Published var models: [String: String] { didSet { d.set(models, forKey: "models") } }
@@ -45,7 +43,6 @@ enum BrainMode: String, CaseIterable {
 		return m.isEmpty ? p.defaultModel : m
 	}
 
-	/// The configured cloud connection, or nil if there isn't a usable one.
 	var wire: Wire? {
 		let key = Keychain.read(provider) ?? "", model = model(for: provider)
 		guard !model.isEmpty, !key.isEmpty || provider == .custom else { return nil }
@@ -53,7 +50,7 @@ enum BrainMode: String, CaseIterable {
 	}
 }
 
-/// API keys live in the login Keychain, never in preferences or on disk in the clear.
+/// API keys live in the login Keychain
 enum Keychain {
 	private static func query(_ p: Provider) -> [String: Any] {
 		[kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "Owly API key", kSecAttrAccount as String: p.rawValue]

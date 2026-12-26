@@ -1,7 +1,6 @@
 import AppKit
 import SpriteKit
 
-/// A see-through, borderless panel that floats above windows and the Dock on every Space.
 class GhostPanel: NSPanel {
     init(size: CGSize) {
         super.init(contentRect: CGRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -16,7 +15,7 @@ class GhostPanel: NSPanel {
     }
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
-    // Let Owly wander wherever he likes, including partly off-screen.
+	
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
 }
 
@@ -30,12 +29,11 @@ extension Bitmap {
     @MainActor func texture(_ theme: OwlTheme) -> SKTexture? {
         guard let i = cgImage(theme) else { return nil }
         let t = SKTexture(cgImage: i)
-        t.filteringMode = .nearest       // keep the pixels crisp
+        t.filteringMode = .nearest
         return t
     }
 }
 
-/// Feathers, hearts and so on. They live in their own click-through panel so they stay put when Owly moves off.
 @MainActor final class SparkPanel {
     private let panel = GhostPanel(size: CGSize(width: 520, height: 420))
     private let view = SKView(frame: CGRect(x: 0, y: 0, width: 520, height: 420))

@@ -1,21 +1,18 @@
 import AppKit
 import ApplicationServices
 
-/// Works out where windows and the Dock are. Only positions are read: no titles, no contents,
-/// so macOS doesn't need to ask for Screen Recording permission.
 @MainActor enum WorldScanner {
 	private static let me = Int(ProcessInfo.processInfo.processIdentifier)
 	private static var dockCache: (at: Date, frame: CGRect?) = (.distantPast, nil)
 
-	/// True once the Dock has actually told us where it is.
 	private(set) static var dockIsExact = false
 	static func refreshDock() { dockCache.at = .distantPast }
-	/// Where he currently thinks the Dock is. nil if it's hidden or on the side.
+	
 	static var dockFrame: CGRect? { dock(top: NSScreen.screens.first?.frame.maxY ?? 0) }
 
 	static func scan(owl: CGSize) -> World {
 		let screens = NSScreen.screens.map { ScreenInfo(frame: $0.frame, visible: $0.visibleFrame) }
-		// The primary screen comes first and defines the flip between top-left and bottom-left coordinates.
+		
 		let top = NSScreen.screens.first?.frame.maxY ?? 0
 		let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
 		let windows = list.compactMap { w -> WindowInfo? in
@@ -33,32 +30,42 @@ import ApplicationServices
 	}
 
 	private static func dock(top: CGFloat) -> CGRect? {
-		// A Dock at the bottom reserves space there; if nothing is reserved it's hidden or on the side.
-		guard let s = NSScreen.screens.first(where: { $0.visibleFrame.minY - $0.frame.minY > 12 }) else { return nil }
-		let height = s.visibleFrame.minY - s.frame.minY
-		let exact = exactDock(top: top)
-		dockIsExact = exact != nil
-		if let exact, s.frame.intersects(exact) {
-			return CGRect(x: exact.minX, y: s.frame.minY, width: exact.width, height: exact.maxY - s.frame.minY)
+		for s in NSScreen.screens {
+			let f = s.frame, v = s.visibleFrame
+			let below = v.minY - f.minY, left = v.minX - f.minX, right = f.maxX - v.maxX
+			guard max(below, left, right) > 12 else { continue }
+			let atBottom = below > 12, depth = atBottom ? below : max(left, right)
+
+			let exact = exactDock(top: top)
+			dockIsExact = exact != nil
+			if let exact, f.intersects(exact) {
+				return atBottom ? CGRect(x: exact.minX, y: f.minY, width: exact.width, height: exact.maxY - f.minY) : exact
+			}
+			let thick = max(10, depth - 4 + CGFloat(Prefs.shared.dockLift))
+			let long = min((atBottom ? f.width : v.height) * 0.97, max(120, estimatedLength(depth: depth) + CGFloat(Prefs.shared.dockTrim)))
+			if atBottom { return CGRect(x: f.midX - long / 2, y: f.minY, width: long, height: thick) }
+			return CGRect(x: left > right ? f.minX : f.maxX - thick, y: v.midY - long / 2, width: thick, height: long)
 		}
-		let w = min(s.frame.width * 0.97, max(120, estimatedWidth(height: height) + CGFloat(Prefs.shared.dockTrim)))
-		return CGRect(x: s.frame.midX - w / 2, y: s.frame.minY, width: w, height: max(10, height - 4 + CGFloat(Prefs.shared.dockLift)))
+		return nil
 	}
 
-	/// Without Accessibility permission the Dock's width has to be guessed from its settings.
-	private static func estimatedWidth(height: CGFloat) -> CGFloat {
+	/// Without Accessibility permission the Dock's length has to be worked out from what should be in it:
+	/// pinned apps, other open apps, recent apps, folders, Finder and the Trash.
+	private static func estimatedLength(depth: CGFloat) -> CGFloat {
 		let d = UserDefaults(suiteName: "com.apple.dock")
-		let apps = d?.array(forKey: "persistent-apps") as? [[String: Any]] ?? []
-		let pinned = Set(apps.compactMap { ($0["tile-data"] as? [String: Any])?["bundle-identifier"] as? String })
+		func apps(_ key: String) -> Set<String> {
+			Set((d?.array(forKey: key) as? [[String: Any]] ?? []).compactMap { ($0["tile-data"] as? [String: Any])?["bundle-identifier"] as? String })
+		}
+		let pinned = d?.array(forKey: "persistent-apps")?.count ?? 0
 		let others = d?.array(forKey: "persistent-others")?.count ?? 1
-		let running = NSWorkspace.shared.runningApplications.filter {
-			$0.activationPolicy == .regular && $0.bundleIdentifier != "com.apple.finder" && !pinned.contains($0.bundleIdentifier ?? "")
-		}.count
-		let tiles = CGFloat(apps.count + others + running + 2)     // plus Finder and Trash
-		return tiles * max(24, height - 14) + 40
+		var extra = Set(NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }.compactMap(\.bundleIdentifier))
+		if d?.object(forKey: "show-recents") as? Bool ?? true { extra.formUnion(apps("recent-apps")) }
+		extra.subtract(apps("persistent-apps"))
+		extra.remove("com.apple.finder")
+		return CGFloat(pinned + others + extra.count + 2) * max(24, depth - 14) + 40
 	}
 
-	/// With Accessibility permission the Dock tells us exactly.
+	/// With Accessibility permission the Dock tells exactly
 	private static func exactDock(top: CGFloat) -> CGRect? {
 		guard AXIsProcessTrusted(),
 			  let pid = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first?.processIdentifier
@@ -75,7 +82,7 @@ import ApplicationServices
 	}
 }
 
-/// A see-through outline over the Dock, shown while its size is being adjusted in Settings.
+/// A see-through outline over the Dock
 @MainActor final class DockGuide {
 	private final class Outline: NSView {
 		override func draw(_ dirtyRect: NSRect) {
@@ -95,7 +102,6 @@ import ApplicationServices
 		panel.contentView = Outline(frame: CGRect(x: 0, y: 0, width: 10, height: 10))
 	}
 
-	/// Shows the current guess, then disappears a few seconds after the last change.
 	func show() {
 		guard let f = WorldScanner.dockFrame else { panel.orderOut(nil); return }
 		panel.setFrame(f, display: true)

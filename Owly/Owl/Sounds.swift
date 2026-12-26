@@ -1,12 +1,10 @@
 import Foundation
 
-/// Every sound is synthesised here, so there are no audio files to ship. Tweak the numbers and rebuild.
 public enum Sound: Hashable, Sendable {
     case hoot, ouch, squeak, coo, flap, thud, tada, snore, note(Int), clang, rattle, creak, pop
 
     static let rate = 22_050.0
 
-    /// 16-bit mono WAV.
     public var wav: Data {
         let s = samples
         var d = Data()
@@ -39,7 +37,6 @@ public enum Sound: Hashable, Sendable {
 
     // MARK: Building blocks
 
-    /// Quick attack, smooth fade, no clicks at either end.
     private func envelope(_ t: Double, _ len: Double, attack: Double = 0.006) -> Double {
         min(1, t / attack) * min(1, (len - t) / 0.012) * pow(1 - t / len, 0.7)
     }
@@ -57,7 +54,6 @@ public enum Sound: Hashable, Sendable {
         }
     }
 
-    /// An owl's "hoo": nearly a pure tone, slow to start, with a little breath in it.
     private func hoo(_ f0: Double, _ f1: Double, _ len: Double, _ vol: Double = 0.8) -> [Double] {
         mix([(0, tone(f0, f1, len, vol: vol, harmonics: [1, 0.16, 0.05], attack: 0.04)), (0, noise(len, cutoff: 0.1, vol: 0.12))])
     }
@@ -69,7 +65,6 @@ public enum Sound: Hashable, Sendable {
         }
     }
 
-    /// Clashing, unrelated overtones are what make it sound like metal.
     private func metal(_ len: Double, _ vol: Double) -> [Double] {
         let f: [(Double, Double)] = [(1310, 7), (1977, 9), (2833, 12), (3719, 16), (5011, 22)]
         return (0..<Int(len * Self.rate)).map { i in

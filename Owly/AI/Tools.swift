@@ -1,7 +1,5 @@
 import Foundation
 
-// What the AI is allowed to ask for. The app side (MacTools.swift) carries these out.
-
 public struct ToolParam: Sendable {
     public enum Kind: String, Sendable { case string, number }
     public var name: String, kind: Kind, about: String, required: Bool, choices: [String]?
@@ -13,7 +11,7 @@ public struct ToolParam: Sendable {
 
 public struct ToolSpec: Sendable {
     public var name: String, about: String, params: [ToolParam]
-    /// Words that make this tool worth offering to the small on-device model. nil = cloud only.
+    /// Words that make this tool worth offering to the small on-device model. nil = cloud only
     public var hints: [String]?
 
     public init(name: String, about: String, params: [ToolParam], hints: [String]?) {
@@ -81,8 +79,6 @@ public enum Toolbox {
 
     public static func named(_ n: String) -> ToolSpec? { all.first { $0.name == n } }
 
-    /// The on-device model has a small context window and gets muddled by long tool lists,
-    /// so it only sees the handful that look relevant to the message.
     public static func onDevice(for message: String, limit: Int = 6) -> [ToolSpec] {
         let m = message.lowercased()
         let scored = all.enumerated().compactMap { i, t -> (Int, Int, ToolSpec)? in
@@ -97,7 +93,6 @@ public enum Toolbox {
         return out
     }
 
-    /// A quick guess at whether a request is beyond the small on-device model.
     public static func looksHard(_ message: String) -> Bool {
         if message.count > 1200 || message.contains("```") { return true }
         let m = message.lowercased()
