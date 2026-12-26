@@ -37,7 +37,7 @@ import Foundation
 			full += "\n\n[The user attached \(paths.count == 1 ? "a file" : "these files"):\n" + paths.joined(separator: "\n") + "]"
 		}
 		let wire = prefs.brain == .local ? nil : prefs.wire
-		let localProblem = prefs.brain == .cloud ? "off" : AppleBrain.problem
+		let localProblem = prefs.brain == .cloud ? "off" : await Task.detached { AppleBrain.problem }.value
 
 		if prefs.brain == .cloud {
 			guard let wire else { throw WireError("Add an API key in Settings first (right-click me).") }
@@ -75,7 +75,8 @@ import Foundation
 		}
 		let log = Log()
 		defer { done = log.lines }
-		let text = try await AppleBrain.respond(instructions: persona, prompt: prompt, tools: specs) { [weak self] call in
+		let persona = persona, tools = specs
+		let run: @Sendable (ToolCall) async throws -> String = { [weak self] call in
 			try Task.checkCancellation()
 			if call.name == "ask_big_brain" { throw HandOff() }
 			guard let self else { throw CancellationError() }
@@ -83,6 +84,11 @@ import Foundation
 			await log.add(call, out)
 			return out
 		}
+		
+		let work = Task.detached(priority: .utility) {
+			try await AppleBrain.respond(instructions: persona, prompt: prompt, tools: tools, run: run)
+		}
+		let text = try await withTaskCancellationHandler { try await work.value } onCancel: { work.cancel() }
 		try Task.checkCancellation()
 		let reply = text.trimmingCharacters(in: .whitespacesAndNewlines)
 		remember(message, reply)

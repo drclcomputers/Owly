@@ -12,7 +12,7 @@ import QuartzCore
 	private var link: CADisplayLink?
 	private var display: CGDirectDisplayID = 0
 	private var backup: Timer?
-	private var lastFrame: TimeInterval = 0
+	private var lastFrame: TimeInterval = 0, lastCall: TimeInterval = 0
 	private var activity: NSObjectProtocol?
 
 	func start(on screen: NSScreen?) {
@@ -28,7 +28,7 @@ import QuartzCore
 	func stop() {
 		link?.invalidate(); link = nil
 		backup?.invalidate(); backup = nil
-		display = 0; lastFrame = 0
+		display = 0; lastFrame = 0; lastCall = 0
 		stayAwake(false)
 	}
 
@@ -65,9 +65,9 @@ import QuartzCore
 	@objc private func refresh(_ l: CADisplayLink) { frame(l.timestamp) }
 
 	private func frame(_ t: TimeInterval) {
-		guard t > lastFrame else { return }
-		lastFrame = t
-		onFrame(t)
+		lastFrame = max(t, lastFrame + 0.001)
+		lastCall = CACurrentMediaTime()
+		onFrame(lastFrame)
 	}
 
 	private func checkSoon(_ delay: TimeInterval) {
@@ -79,7 +79,7 @@ import QuartzCore
 	}
 
 	private func check() {
-		let now = CACurrentMediaTime(), late = now - lastFrame > 2.5 / Double(rate)
+		let now = CACurrentMediaTime(), late = now - lastCall > 2.5 / Double(rate)
 		if late && CGDisplayIsAsleep(display) == 0 {
 			#if DEBUG
 			rescues += 1

@@ -55,11 +55,12 @@ enum Mention {
 	var onWorking: (Bool) -> Void = { _ in }
 	var onReply: (String) -> Void = { _ in }
 	private var task: Task<Void, Never>?
+	private var round = 0
 	private var answer: CheckedContinuation<Bool, Never>?
 
 	init(assistant: Assistant) {
 		self.assistant = assistant
-		assistant.onStep = { [weak self] s in self?.step = s }
+		assistant.onStep = { [weak self] s in if self?.task != nil { self?.step = s } }
 		assistant.tools.ask = { [weak self] a in await self?.request(a) ?? false }
 	}
 
@@ -70,6 +71,8 @@ enum Mention {
 		lines.append(Line(who: .user, text: text + ((text.isEmpty || attached.isEmpty ? "" : "\n") + attached.map { "📎 " + $0.lastPathComponent }.joined(separator: "\n"))))
 		step = "Thinking…"; draft = ""; files = []
 		onWorking(true)
+		round += 1
+		let mine = round
 		task = Task {
 			do {
 				let a = try await assistant.send(text.isEmpty ? (attached.count == 1 ? "Take a look at this file and tell me what it is." : "Take a look at these files and tell me what they are.") : text, files: attached)
@@ -77,6 +80,8 @@ enum Mention {
 			} catch {
 				if !Task.isCancelled { lines.append(Line(who: .trouble, text: error.localizedDescription)) }
 			}
+			
+			guard mine == round else { return }
 			task = nil; step = nil
 			onWorking(false)
 		}
@@ -85,7 +90,10 @@ enum Mention {
 	func stop() {
 		guard let task else { return }
 		task.cancel()
+		round += 1
+		self.task = nil; step = nil
 		decide(false)
+		onWorking(false)
 		lines.append(Line(who: .trouble, text: "Stopped."))
 	}
 

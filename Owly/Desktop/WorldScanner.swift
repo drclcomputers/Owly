@@ -15,7 +15,6 @@ import ApplicationServices
 	
 	static var dockFrame: CGRect? { findDock(setup).frame }
 
-	/// What the lookups need to know, gathered on the main thread so they can run on any other.
 	private struct Setup: Sendable {
 		var screens: [ScreenInfo], top: CGFloat, me: Int, trim: CGFloat, lift: CGFloat
 	}
@@ -33,7 +32,7 @@ import ApplicationServices
 	static func scanInBackground(owl: CGSize) async -> World {
 		let now = setup, dockDue = Date().timeIntervalSince(dockCache.at) > 2
 		let (found, dock) = await Task.detached(priority: .userInitiated) {
-			(windows(top: now.top, me: now.me), dockDue ? findDock(now) : nil)
+			autoreleasepool { (windows(top: now.top, me: now.me), dockDue ? findDock(now) : nil) }
 		}.value
 		if let dock { remember(dock) }
 		return World(windows: found, screens: now.screens, dock: dockCache.frame, owl: owl)
