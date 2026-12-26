@@ -97,6 +97,7 @@ import Foundation
 	}
 
 	@MainActor private final class Log {
+		// Text read on-device must never reach a cloud model.
 		var lines: [String] = [], isPrivate = false
 		func add(_ call: ToolCall, _ out: String) {
 			if ["read_file", "read_clipboard"].contains(call.name) { isPrivate = true; lines.append("\(call.name) \(call.arguments)") }

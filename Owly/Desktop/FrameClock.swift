@@ -68,6 +68,7 @@ import QuartzCore
 	@objc private func refresh(_ l: CADisplayLink) { frame(l.timestamp) }
 
 	private func frame(_ t: TimeInterval) {
+		// Don't skip older timestamps: that drops frames when the Mac is busy.
 		lastFrame = max(t, lastFrame + 0.001)
 		lastCall = CACurrentMediaTime()
 		onFrame(lastFrame)

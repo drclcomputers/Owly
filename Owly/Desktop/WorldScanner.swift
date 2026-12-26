@@ -32,6 +32,7 @@ import ApplicationServices
 	static func scanInBackground(owl: CGSize) async -> World {
 		let now = setup, dockDue = Date().timeIntervalSince(dockCache.at) > 2
 		let (found, dock) = await Task.detached(priority: .userInitiated) {
+			// Runs 10x a second; without the pool, memory builds up.
 			autoreleasepool { (windows(top: now.top, me: now.me), dockDue ? findDock(now) : nil) }
 		}.value
 		if let dock { remember(dock) }

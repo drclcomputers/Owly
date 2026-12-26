@@ -288,6 +288,7 @@ public final class OwlEngine {
 		let total = min(dt, 0.25)
 		guard total > 0, !isAway else { return }
 		if state == .dragged { dragStep(total) }
+		// Steps must be equal, or his tilt flickers.
 		let n = max(1, Int((total * 60).rounded(.up)))
 		for _ in 0..<n where !isAway { step(total / Double(n)) }
 	}

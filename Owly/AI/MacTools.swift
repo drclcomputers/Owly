@@ -21,6 +21,7 @@ struct Approval: Identifiable {
 
 	/// Files the user handed over
 	var handedOver: Set<String> = []
+	// Set after reading outside text, which may try to give orders. Ask before every action from then on.
 	var tainted = false
 
 	private let fm = FileManager.default

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		92344B0D30E005E800C710B3 /* owly-skins.png in Resources */ = {isa = PBXBuildFile; fileRef = 92344B0C30E005E800C710B3 /* owly-skins.png */; };
 		92FFB15730DFDB7B0090542C /* owly.gif in Resources */ = {isa = PBXBuildFile; fileRef = 92FFB15530DFDB7B0090542C /* owly.gif */; };
 		92FFB15B30DFEA340090542C /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = 92FFB15A30DFEA2F0090542C /* LICENSE */; };
 /* End PBXBuildFile section */
@@ -14,6 +15,7 @@
 /* Begin PBXFileReference section */
 		35388EC36566D67150B4E121 /* Owly.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Owly.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		696FF3163CB91385A183FD88 /* README.md */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		92344B0C30E005E800C710B3 /* owly-skins.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "owly-skins.png"; sourceTree = "<group>"; };
 		92FFB15530DFDB7B0090542C /* owly.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = owly.gif; sourceTree = "<group>"; };
 		92FFB15A30DFEA2F0090542C /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -53,6 +55,7 @@
 		92FFB15630DFDB7B0090542C /* docs */ = {
 			isa = PBXGroup;
 			children = (
+				92344B0C30E005E800C710B3 /* owly-skins.png */,
 				92FFB15530DFDB7B0090542C /* owly.gif */,
 			);
 			path = docs;
@@ -133,6 +136,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				92344B0D30E005E800C710B3 /* owly-skins.png in Resources */,
 				92FFB15B30DFEA340090542C /* LICENSE in Resources */,
 				92FFB15730DFDB7B0090542C /* owly.gif in Resources */,
 			);
@@ -284,7 +288,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 25;
+				CURRENT_PROJECT_VERSION = 30;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
@@ -296,7 +300,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.8;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = app.owly.desktop;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
@@ -311,7 +315,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 25;
+				CURRENT_PROJECT_VERSION = 30;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
@@ -323,7 +327,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.8;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = app.owly.desktop;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;

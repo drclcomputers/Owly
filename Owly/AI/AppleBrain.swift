@@ -38,6 +38,7 @@ enum AppleBrain {
 			#endif
 			
 			var text = ""
+			// Streamed so that cancelling stops the model.
 			for try await part in session.streamResponse(to: prompt) {
 				try Task.checkCancellation()
 				text = part.content

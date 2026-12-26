@@ -21,6 +21,16 @@ There's no Dock icon, just a small owl in the menu bar.
 - **Yours to style.** Twelve feather colours, including the whole rainbow, three sizes, and sounds you can switch off.
 - **Native and small.** Swift, Core Animation and SwiftUI, with no third-party dependencies. The art and Owly's own sounds are generated in code.
 
+## Skins
+
+Right-click Owly and open **Feathers** to change his colour.
+
+<div align="center">
+
+![Owly's twelve skins: Cardinal, Barn, Canary, Forest, Bluebird, Indigo, Midnight, Snowy, Mint, Pink, Gray and Dark](docs/owly-skins.png)
+
+</div>
+
 ## Requirements
 
 | | Needs |
