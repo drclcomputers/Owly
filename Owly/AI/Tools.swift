@@ -70,7 +70,7 @@ public enum Toolbox {
                  params: [ToolParam("state", "on or off", choices: ["on", "off"])], hints: ["dark", "light mode", "appearance", "theme"]),
         ToolSpec(name: "owl_trick", about: "Make your own owl body do a trick.",
                  params: [ToolParam("trick", "Which trick", choices: Trick.allCases.map(\.rawValue))],
-                 hints: ["dance", "trick", "fly", "jump", "wave", "sing", "sleep", "spin", "climb", "fetch"]),
+                 hints: ["dance", "trick", "fly", "jump", "wave", "sing", "sleep", "spin", "climb", "fetch", "hang"]),
         ToolSpec(name: "fetch_page", about: "Download a public web page and return its text, so you can read it.",
                  params: [ToolParam("url", "Full https URL")], hints: nil),
         ToolSpec(name: "applescript", about: "Run AppleScript to control Mac apps (Mail drafts, Calendar, Reminders, Notes, Finder, windows). The user approves each script first.",

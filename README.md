@@ -1,50 +1,110 @@
+<div align="center">
+
 # Owly
 
-A pixel owl who lives on your Mac desktop. He walks on your windows, climbs the Dock, flies, naps, brings you sticks, and doubles as an AI assistant. No Dock icon, just a small owl in the menu bar.
+**A pixel owl who lives on your Mac desktop, and an AI assistant when you need one.**
 
-## Run it
+![Owly dancing on a window, climbing the Dock, getting punched, hanging upside down and swinging in a birdcage](docs/owly.gif)
 
-1. Open `Owly.xcodeproj` in Xcode.
-2. Press Run (⌘R). There's no Dock icon and no window: look for the owl on your desktop and in the menu bar.
+</div>
 
-Needs macOS 14 or later. The on-device AI needs Xcode 26 or later to build, and macOS 26 or later with Apple Intelligence turned on. Everything else works without it.
+Remember the desktop helpers of the 90s? Owly is one of those, with better manners and a real brain. He walks along your windows, climbs the Dock, naps, and flies off-screen to bring you sticks. Ask him something and he'll chat, open apps, find files or set a timer.
 
-## Playing with him
+There's no Dock icon, just a small owl in the menu bar.
 
-| Do this | He does this |
+## Features
+
+- **Knows your desktop.** He stands on real windows, rides along when you drag them, and falls when you close them.
+- **Fun to bother.** Punch him, throw him, pet him, hang him upside down or put him in a birdcage.
+- **Private by default.** Chat runs on Apple's on-device model. Cloud models are optional and use your own API key.
+- **Does things on your Mac.** He handles apps, files, timers, music, volume, the clipboard and more, and asks before anything risky.
+- **Yours to style.** Four feather colours, three sizes, and sounds you can switch off.
+- **Native and small.** Swift, SpriteKit and SwiftUI, with no third-party dependencies. The art and Owly's own sounds are generated in code.
+
+## Requirements
+
+| | Needs |
 |---|---|
-| Click | Gets punched. Keep going and he gets dizzy, then cross |
-| Drag | Gets carried. Let go while moving to throw him |
-| Stroke the cursor back and forth | Gets petted |
-| Right-click, or the menu bar owl | Menu: chat, tricks, behaviour, feathers, size |
-| Drop a file on him | Holds it in his beak and asks what to do with it |
-| ⌃⌥O or ⌥-click | Opens the chat |
+| Owly | macOS 14 or later |
+| On-device AI | macOS 26 or later with Apple Intelligence turned on |
+| Building | Xcode 16 or later (26 or later to include the on-device AI) |
 
-## The AI
+Without Apple Intelligence, everything else still works, and chat can use an API key or a local server.
 
-**On-device first** (the default) uses Apple's model for free and privately. If a request looks too hard, or that model hands it off or fails, and you've added an API key, it goes to your cloud model instead. Each reply says which one answered. Settings also has on-device only and cloud only.
+## Install
 
-Providers: OpenRouter, Claude, OpenAI, or any OpenAI-compatible server (Ollama and LM Studio work without a key). Keys are stored in the macOS Keychain. You can type any model name; the greyed-out one is the default.
+There's no prebuilt download, so you build him yourself:
 
-He can open apps, sites and files, find, read, write, move and trash files, set timers, check battery and disk space, change volume, music and dark mode, and use the clipboard. Cloud models can also read web pages, run AppleScript (Mail, Calendar, Notes…) and run Terminal commands.
+1. Clone or download this repository.
+2. Open `Owly.xcodeproj` in Xcode.
+3. Press **Run** (⌘R). No window opens: look for the owl on your desktop and in the menu bar.
 
-**What he asks about first:** creating, replacing, moving or trashing a file, every script or command, and sending the cloud a file or your clipboard (unless you gave him the file yourself). Once he has read outside text, he also confirms simple things like opening a link, in case that text was trying to boss him around. Read scripts before you allow them: they run with your permissions.
+To keep him, choose **Product > Archive**, then **Distribute App > Custom > Copy App**, and move Owly to your Applications folder.
+
+You don't need a paid developer account. The project is set to *Sign to Run Locally*. If macOS keeps asking for the same permissions after each rebuild, pick your own team under **Signing & Capabilities**.
+
+## Playing with Owly
+
+| Do this | What happens |
+|---|---|
+| Click him | A punch. Keep going and he gets dizzy, then cross |
+| Drag him | Carries him. Let go while moving to throw him |
+| Stroke the cursor back and forth over him | Pets him |
+| Hold his head to a window's top edge and let go | He hangs upside down by his feet |
+| Drop him on the cage | Locks him in. Double-click the cage to let him out |
+| Drag the cage to a window's top edge | Hangs it there, swinging |
+| Drop a file on him | He takes it in his beak and opens the chat |
+| Press ⌃⌥O, or ⌥-click him | Opens the chat |
+| Right-click him, or click the menu bar owl | Tricks, behaviour, cage, sounds, colours, size and settings |
+
+## The assistant
+
+By default, Owly uses Apple's on-device model. If a request looks too hard for it, or it gets stuck, he passes it to a cloud model, but only if you've set one up. Each reply shows which model answered. You can also choose on-device only or cloud only in Settings.
+
+**Cloud options:** OpenRouter, Claude, OpenAI, or any OpenAI-compatible server, including local ones like Ollama and LM Studio.
+
+**What he can do**
+
+- Open apps, websites and files
+- Find, read, write, move and trash files
+- Set timers and report battery, disk space and uptime
+- Control volume, music and dark mode
+- Read and copy to the clipboard
+- With a cloud model: read web pages, and run AppleScript or Terminal commands
+
+### Privacy and safety
+
+- API keys are stored in the macOS Keychain. Cloud requests go straight from your Mac to the provider you chose.
+- When a cloud model answers, it receives your message and the recent conversation. For the strictest setup, choose **On-device only**.
+- He shows you the details and asks before changing a file, running any script or command, or sending a cloud model your clipboard or a file you didn't hand him.
+- After he reads outside text, such as a web page or file, he also confirms simple actions like opening a link. That guards against hidden instructions in the text.
+
+> [!WARNING]
+> Scripts and commands run with your permissions. Read them before you allow them.
 
 ## Good to know
 
-- **Dock edges are estimated** unless you allow Accessibility in Settings. macOS doesn't share the exact position otherwise. He only climbs a visible Dock at the bottom of the screen.
-- **Rebuilding can reset permissions.** The project is set to Sign to Run Locally, so macOS may ask again about the Keychain, Accessibility and Automation after a rebuild. Picking your own team under Signing & Capabilities (a free Apple Account works) mostly stops that.
-- **Leave App Sandbox off**, or he can't reach your files, other apps or Terminal commands.
-- **Timers live in memory** and are lost if you quit him.
-- He stays out of full-screen apps, but the chat shortcut still works there.
+- **Dock position:** he estimates how wide the Dock is. If he misses the edge, adjust the slider in Settings. Accessibility access gives him the exact position, but it's optional.
+- **Dock placement:** he only climbs a visible Dock at the bottom of the screen.
+- **App Sandbox:** it's off on purpose. With it on, he couldn't reach your files or control other apps.
+- **Timers:** they're lost if you quit Owly.
+- **Full-screen apps:** he stays out of them, but the chat shortcut still works.
 
-## Changing him
+## Project structure
 
-| File | What's in it |
-|---|---|
-| `Owl/Sprite.swift` | The owl himself, as ASCII pixel grids, plus colour themes |
-| `Owl/Engine.swift` | Physics, tricks and how often he picks each one (`nextIdea`) |
-| `AI/Tools.swift` | What the AI may ask for |
-| `AI/MacTools.swift` | How each of those is carried out, and what needs approval |
-| `Desktop/OwlController.swift` | Mouse handling and his one-liners (`Lines`) |
-| `AI/Assistant.swift` | His personality and the on-device or cloud decision |
+```
+Owly/
+├── App/       Startup, menus and preferences
+├── Owl/       Pixel art, physics, tricks, cage and sounds
+├── Desktop/   Finding windows and the Dock, mouse handling, drawing
+├── AI/        Models, tools and approvals
+└── UI/        Chat, speech bubble and settings
+```
+
+Good places to start tinkering:
+
+- **Redraw the owl:** `Owl/Sprite.swift` holds him as ASCII grids, one character per pixel.
+- **Change what he does:** `nextIdea` in `Owl/Engine.swift` sets how often he picks each trick.
+- **Rewrite his jokes:** `Lines` in `Desktop/OwlController.swift`.
+- **Change his personality:** `persona` in `AI/Assistant.swift`.
+- **Teach him a new skill:** describe it in `AI/Tools.swift`, then carry it out in `AI/MacTools.swift`.

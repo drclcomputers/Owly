@@ -13,7 +13,8 @@ struct Approval: Identifiable {
     /// Shows a card in the chat and returns the user's answer.
     var ask: (Approval) async -> Bool = { _ in false }
     var remind: (Date, String) -> Void = { _, _ in }
-    var trick: (Trick) -> Void = { _ in }
+    /// Returns false if he can't do it right now.
+    var trick: (Trick) -> Bool = { _ in false }
 
     /// Files the user handed over themselves; reading those needs no further permission.
     var handedOver: Set<String> = []
@@ -178,8 +179,7 @@ struct Approval: Identifiable {
 
         case "owl_trick":
             guard let t = Trick(rawValue: try text("trick")) else { return "I don't know that trick." }
-            trick(t)
-            return "Doing it now."
+            return trick(t) ? "Doing it now." : "You're in your cage, so that trick isn't possible until the user lets you out."
 
         case "fetch_page":
             guard let url = URL(string: try text("url")), isPublic(url) else { return "Only public https pages can be fetched." }

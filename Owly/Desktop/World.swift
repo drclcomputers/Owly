@@ -14,7 +14,7 @@ public struct WindowInfo: Sendable, Equatable {
 }
 
 public struct Ledge: Sendable, Equatable {
-    public enum Kind: Sendable { case floor, dock, window }
+    public enum Kind: Sendable { case floor, dock, window, menuBar }
     public var id: Int, kind: Kind, y: CGFloat, x0: CGFloat, x1: CGFloat
     public var width: CGFloat { x1 - x0 }
     public var mid: CGFloat { (x0 + x1) / 2 }
@@ -30,6 +30,8 @@ public struct World: Sendable, Equatable {
     public var screens: [CGRect] = []
     public var ledges: [Ledge] = []
     public var walls: [Wall] = []
+    /// Edges to hang from: window tops (even with no headroom above) and the menu bar.
+    public var hooks: [Ledge] = []
     public var frames: [Int: CGRect] = [:]
     public init() {}
 
@@ -37,6 +39,9 @@ public struct World: Sendable, Equatable {
     public init(windows: [WindowInfo], screens infos: [ScreenInfo], dock: CGRect?, owl: CGSize) {
         screens = infos.map(\.frame)
         for (i, s) in infos.enumerated() {
+            if s.frame.maxY - s.visible.maxY > 10 {
+                hooks.append(Ledge(id: -200 - i, kind: .menuBar, y: s.visible.maxY, x0: s.frame.minX, x1: s.frame.maxX))
+            }
             // The Dock is solid: the floor stops at its edges, so he has to climb or fly over it.
             let gap = dock.map { $0.width > 40 && s.frame.contains(CGPoint(x: $0.midX, y: $0.midY)) ? [($0.minX, $0.maxX)] : [] } ?? []
             for (a, b) in World.subtract(gap, from: (s.frame.minX, s.frame.maxX)) {
@@ -54,6 +59,11 @@ public struct World: Sendable, Equatable {
             guard let screen = infos.first(where: { $0.frame.contains(CGPoint(x: w.frame.midX, y: w.frame.maxY - 1)) })
             else { continue }
             let front = windows[..<i].map(\.frame)
+
+            let over = front.filter { $0.minY <= w.frame.maxY - 2 && $0.maxY > w.frame.maxY + 2 }.map { ($0.minX, $0.maxX) }
+            for (a, b) in World.subtract(over, from: (max(w.frame.minX, screen.frame.minX), min(w.frame.maxX, screen.frame.maxX))) where b - a >= owl.width {
+                hooks.append(Ledge(id: w.id, kind: .window, y: w.frame.maxY, x0: a, x1: b))
+            }
 
             // Top edge, minus whatever is covered by windows in front, if there is headroom for an owl.
             if w.frame.maxY + owl.height <= screen.frame.maxY {

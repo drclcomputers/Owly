@@ -14,7 +14,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "DEF664069B4689D6E26362A5"
+               BlueprintIdentifier = "8C2D5ECDBAC13382DC5D8CFF"
                BuildableName = "Owly.app"
                BlueprintName = "Owly"
                ReferencedContainer = "container:Owly.xcodeproj">
@@ -30,7 +30,7 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "DEF664069B4689D6E26362A5"
+            BlueprintIdentifier = "8C2D5ECDBAC13382DC5D8CFF"
             BuildableName = "Owly.app"
             BlueprintName = "Owly"
             ReferencedContainer = "container:Owly.xcodeproj">
@@ -53,7 +53,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "DEF664069B4689D6E26362A5"
+            BlueprintIdentifier = "8C2D5ECDBAC13382DC5D8CFF"
             BuildableName = "Owly.app"
             BlueprintName = "Owly"
             ReferencedContainer = "container:Owly.xcodeproj">
@@ -70,7 +70,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "DEF664069B4689D6E26362A5"
+            BlueprintIdentifier = "8C2D5ECDBAC13382DC5D8CFF"
             BuildableName = "Owly.app"
             BlueprintName = "Owly"
             ReferencedContainer = "container:Owly.xcodeproj">

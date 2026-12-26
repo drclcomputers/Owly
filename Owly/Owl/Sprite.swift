@@ -33,6 +33,8 @@ public enum OwlTheme: String, CaseIterable, Sendable {
         case "3": return 0x8B5E34
         case "4": return 0x5FB34A
         case "5": return 0xB9C4D6
+        case "Y": return 0xF2C14E      // brass
+        case "y": return 0xB9812B
         default: return nil
         }
     }
@@ -84,6 +86,11 @@ public struct Bitmap: Sendable {
     public func at(_ x: Int, _ y: Int) -> UInt8 {
         guard x >= 0, y >= 0, x < width, y < height else { return Bitmap.clear }
         return px[y * width + x]
+    }
+    /// Between the left and right edges of whatever is drawn on this row (so gaps between bars count).
+    public func covers(_ x: Int, _ y: Int) -> Bool {
+        guard x >= 0, x < width, y >= 0, y < height else { return false }
+        return (0...x).contains { isOpaque($0, y) } && (x..<width).contains { isOpaque($0, y) }
     }
     public func isOpaque(_ x: Int, _ y: Int) -> Bool { at(x, y) != Bitmap.clear }
 

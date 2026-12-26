@@ -1,7 +1,7 @@
 import Foundation
 
 public enum Trick: String, CaseIterable, Sendable {
-    case dance, wave, spin = "head spin", jump, flap, sing, preen, sleep, sit, look, fetch, fly, climb, walk
+    case dance, wave, spin = "head spin", jump, flap, sing, preen, sleep, sit, look, fetch, fly, climb, walk, hang
     public var title: String {
         switch self {
         case .spin: "Spin head"
@@ -9,6 +9,7 @@ public enum Trick: String, CaseIterable, Sendable {
         case .climb: "Climb something"
         case .walk: "Go for a walk"
         case .fetch: "Fetch something"
+        case .hang: "Hang upside down"
         case .look: "Look around"
         default: rawValue.prefix(1).uppercased() + rawValue.dropFirst()
         }
@@ -22,6 +23,7 @@ public enum Mode: String, CaseIterable, Sendable {
 
 public enum OwlEvent: Equatable, Sendable {
     case feathers(Int), hearts, note, zzz, stars, dust
+    case caged, freed, rattled, refused, hung
     case punched(streak: Int), petted, landedHard, delivered(Item), wokeUp, grabbed
 }
 
@@ -36,8 +38,10 @@ public final class OwlEngine {
     public var events: [OwlEvent] = []
 
     public var world = World() { didSet { rideAlong(from: oldValue) } }
-    public var mode: Mode = .auto { didSet { if mode != oldValue { wake(); plan.removeAll(); finishAct() } } }
-    public var size: CGSize                           // body size in points
+    public var mode: Mode = .auto { didSet { if mode != oldValue { wake(); plan.removeAll(); letGo(); finishAct() } } }
+    public var size: CGSize { didSet { cage?.scale = size.width / CGFloat(OwlArt.bodyWidth) } }   // body size in points
+    public private(set) var cage: Cage?
+    public private(set) var isCaged = false
     /// Chat is open: stay close and pay attention.
     public var listening = false { didSet { if listening && !oldValue { wake(); plan.removeAll(); item = nil; finishAct() } } }
     /// The AI is working.
@@ -46,9 +50,9 @@ public final class OwlEngine {
     public var cursor = CGPoint.zero
 
     public enum State: Equatable, Sendable {
-        case standing, walking(to: CGFloat), flying, climbing(Wall), falling, dragged, tumbling, dizzy, acting(Trick)
+        case standing, walking(to: CGFloat), flying, climbing(Wall), falling, dragged, tumbling, dizzy, acting(Trick), hanging(Int)
     }
-    enum Step { case walk(CGFloat), fly(CGPoint), climb(Wall), act(Trick, Double), take(Item), show, drop, wait(Double) }
+    enum Step { case walk(CGFloat), fly(CGPoint), climb(Wall), act(Trick, Double), take(Item), show, drop, wait(Double), hang(Int, Double) }
 
     var plan: [Step] = []
     private var t = 0.0                // time in the current state
@@ -62,13 +66,15 @@ public final class OwlEngine {
     private var dragOffset = CGVector.zero, dragTarget = CGPoint.zero
     private var dizzyFor = 0.0
     private var happyUntil = 0.0
+    private var ouchUntil = 0.0
+    private var hangX: CGFloat = 0, hangY: CGFloat = 0, swing: CGFloat = 0, spin: CGFloat = 0, hangFor = 0.0
     private var rng: any RandomNumberGenerator
 
     public init(size: CGSize, rng: any RandomNumberGenerator = SystemRandomNumberGenerator()) {
         self.size = size; self.rng = rng
     }
 
-    public func place(at p: CGPoint) { pos = p; vel = .zero; enter(.falling); ledge = nil }
+    public func place(at p: CGPoint) { pos = p; vel = .zero; ledge = nil; if !isCaged { enter(.falling) } }
 
     public var isAirborne: Bool {
         switch state { case .flying, .falling, .tumbling, .dragged: true; default: false }
@@ -76,7 +82,8 @@ public final class OwlEngine {
     public var isAsleep: Bool { if case .acting(.sleep) = state { true } else { false } }
     /// True when nothing much moves, so the app can lower the frame rate.
     public var isCalm: Bool {
-        switch state { case .standing, .acting(.sleep), .acting(.sit): true; default: false }
+        if cage?.isMoving == true { return false }
+        switch state { case .standing, .acting(.sleep), .acting(.sit): return true; default: return false }
     }
 
     // MARK: Things people do to him
@@ -88,6 +95,18 @@ public final class OwlEngine {
         lastPunch = clock
         var dir: CGFloat = pos.x - p.x
         dir = abs(dir) < 3 ? (Bool.random(using: &rng) ? 1 : -1) : (dir > 0 ? 1 : -1)
+        if isCaged {
+            cage?.shake(dir * 3)
+            ouchUntil = clock + 0.5
+            events += [.feathers(2), .rattled, .punched(streak: streak)]
+            if streak >= 3 { dizzyFor = 2; plan.removeAll(); enter(.dizzy) } else { finishAct() }
+            return
+        }
+        if case .hanging = state, streak < 4 {       // he holds on, up to a point
+            spin += dir * 7; ouchUntil = clock + 0.5
+            events += [.feathers(3), .punched(streak: streak)]
+            return
+        }
         let power = min(1.8, 1 + 0.2 * CGFloat(streak - 1))
         vel = CGVector(dx: dir * .random(in: 380...560, using: &rng) * power, dy: .random(in: 480...640, using: &rng) * power)
         plan.removeAll(); item = nil; ledge = nil
@@ -102,6 +121,7 @@ public final class OwlEngine {
     }
 
     public func grab(at p: CGPoint) {
+        guard !isCaged else { return }
         wake()
         plan.removeAll(); ledge = nil
         dragOffset = CGVector(dx: pos.x - p.x, dy: pos.y - p.y); dragTarget = p; vel = .zero
@@ -112,25 +132,113 @@ public final class OwlEngine {
     public func release() {
         guard state == .dragged else { return }
         let speed = hypot(vel.dx, vel.dy)
+        // Let go over the cage: in he goes. Let go with his head against an edge: he grabs it with his feet.
+        if speed < 700, let c = cage, c.rect.contains(CGPoint(x: pos.x, y: pos.y + size.height / 2)) { lockUp(); return }
+        if speed < 500, let h = hook(near: CGPoint(x: pos.x, y: pos.y + size.height)) { startHanging(h, x: pos.x, for: .infinity); return }
         if speed > 700 {
             let k = min(1, 1800 / speed); vel.dx *= k; vel.dy *= k
             enter(.tumbling)
         } else { vel = CGVector(dx: vel.dx * 0.4, dy: min(vel.dy, 0) * 0.4); enter(.falling) }
     }
 
-    public func perform(_ trick: Trick) {
+    /// Returns false if he can't do it where he is (some tricks don't fit in a cage).
+    @discardableResult public func perform(_ trick: Trick) -> Bool {
+        if isCaged && !Self.cageTricks.contains(trick) { events.append(.refused); cage?.shake(1); return false }
+        if trick == .hang, case .hanging = state { return true }
         wake()
-        plan.removeAll(); finishAct()
-        plan = steps(for: trick)
+        plan.removeAll(); letGo(); finishAct()
+        plan = steps(for: trick, asked: true)
+        return true
     }
 
     /// Fly over and land as near to a point as possible.
     public func come(to p: CGPoint) {
-        wake(); plan.removeAll(); finishAct()
+        if isCaged { events.append(.refused); cage?.shake(1); return }
+        wake(); plan.removeAll(); letGo(); finishAct()
         if let l = landing(near: p) { plan = [.fly(CGPoint(x: clampX(p.x, l), y: l.y))] }
     }
 
     public func hold(_ i: Item?) { item = i }
+
+    // MARK: The cage
+
+    static let cageTricks: Set<Trick> = [.dance, .wave, .spin, .jump, .flap, .sing, .preen, .sleep, .sit, .look]
+
+    /// Drops an empty cage in next to him.
+    public func fetchCage() {
+        guard cage == nil else { return }
+        let s = world.screen(near: pos), x = pos.x + (pos.x > s.midX ? -1 : 1) * size.width * 2.2
+        cage = Cage(base: CGPoint(x: x, y: min(pos.y + size.height, s.maxY - size.height * 2)), scale: size.width / CGFloat(OwlArt.bodyWidth))
+    }
+
+    /// Puts him inside, bringing the cage to him if need be.
+    public func lockUp() {
+        guard !isCaged else { return }
+        wake()
+        if cage == nil { cage = Cage(base: CGPoint(x: pos.x, y: pos.y), scale: size.width / CGFloat(OwlArt.bodyWidth)) }
+        plan.removeAll(); flight = nil; ledge = nil; item = nil; vel = .zero
+        isCaged = true
+        enter(.standing); restUntil = clock + 1.5
+        cage?.shake(2)
+        events += [.caged]
+        sitInCage()
+    }
+
+    public func letOut() {
+        guard isCaged, let c = cage else { return }
+        wake(); plan.removeAll(); isCaged = false; events.append(.freed)
+        enter(.falling)
+        let s = world.screen(near: c.centre), x = c.centre.x + (c.centre.x > s.midX ? -1 : 1) * size.width * 2.5
+        if let l = landing(near: CGPoint(x: x, y: c.rect.minY)) { takeOff(to: CGPoint(x: clampX(x, l), y: l.y)) }
+    }
+
+    public func putCageAway() { letOut(); cage = nil }
+    public func grabCage(at p: CGPoint) { wake(); cage?.grab(at: p) }
+    public func dragCage(to p: CGPoint) { cage?.drag(to: p, on: world.screen(near: p)) }
+    public func releaseCage() { cage?.release(in: world) }
+    public func rattleCage(from p: CGPoint) {
+        if isCaged { punch(from: p) } else { let left = p.x < (cage?.centre.x ?? 0); cage?.shake(left ? 3 : -3); events.append(.rattled) }
+    }
+
+    private func sitInCage() {
+        guard let c = cage else { return }
+        let up = CGFloat(Cage.floorPx) * c.scale + size.height / 2 - c.size.height / 2     // body centre, seen from the cage's centre
+        pos = CGPoint(x: c.centre.x - sin(c.angle) * up, y: c.centre.y + cos(c.angle) * up - size.height / 2)
+        rotation = c.angle
+    }
+
+    // MARK: Hanging by his feet
+
+    private func hook(near p: CGPoint) -> Ledge? {
+        world.hooks.filter { p.x >= $0.x0 && p.x <= $0.x1 && abs(p.y - $0.y) < size.height * 0.4 }.min { abs($0.y - p.y) < abs($1.y - p.y) }
+    }
+
+    private func startHanging(_ h: Ledge, x: CGFloat, for seconds: Double) {
+        hangX = clampX(x, h); hangY = h.y; hangFor = seconds
+        swing = 0.35 * (Bool.random(using: &rng) ? 1 : -1); spin = 0; vel = .zero; ledge = nil
+        events.append(.hung)
+        enter(.hanging(h.id))
+        dangle()
+    }
+
+    /// `pos` stays the bottom of his body, so the feet are up at the edge.
+    private func dangle() {
+        rotation = .pi + swing
+        pos = CGPoint(x: hangX + sin(swing) * size.height / 2, y: hangY - (1 + cos(swing)) * size.height / 2)
+    }
+
+    private func hang(_ id: Int, _ dt: Double) {
+        guard world.hooks.contains(where: { $0.id == id && abs($0.y - hangY) < 4 && hangX >= $0.x0 - 4 && hangX <= $0.x1 + 4 }) else { letGo(); return }
+        spin += (-30 * sin(swing) - 0.9 * spin) * CGFloat(dt)
+        swing += spin * CGFloat(dt)
+        if abs(swing) > 1.3 { swing = swing > 0 ? 1.3 : -1.3; spin *= -0.4 }
+        dangle()
+        if t > hangFor && !listening && !thinking { letGo() }
+    }
+
+    private func letGo() {
+        if case .hanging = state { vel = .zero; ledge = nil; enter(.falling) }
+    }
 
     // MARK: Frame update
 
@@ -141,6 +249,7 @@ public final class OwlEngine {
 
     private func step(_ dt: Double) {
         clock += dt; t += dt
+        cage?.step(dt, world)
         stretch += (1 - stretch) * CGFloat(min(1, dt * 14))
         switch state {
         case .standing: stand(dt)
@@ -154,8 +263,12 @@ public final class OwlEngine {
             emit(every: 0.5, .stars)
             if t > dizzyFor { enter(.standing); restUntil = clock + 1 }
         case .acting(let a): act(a)
+        case .hanging(let id): hang(id, dt)
         }
-        if case .dragged = state {} else {
+        if isCaged { sitInCage(); return }
+        switch state {
+        case .dragged, .hanging: break
+        default:
             let s = world.screen(near: pos)
             // Fetching takes him past the edge of the screen; everything else stays on it.
             let slack: CGFloat = state == .flying ? size.width * 2 : -size.width / 2
@@ -205,6 +318,9 @@ public final class OwlEngine {
         case .show: actLength = 2.2; enter(.acting(.wave)); if let item { events.append(.delivered(item)) }
         case .drop: item = nil
         case .wait(let d): restUntil = clock + d
+        case .hang(let id, let d):
+            let p = CGPoint(x: pos.x, y: pos.y + size.height)
+            if let h = hook(near: p), h.id == id { startHanging(h, x: pos.x, for: d) } else { enter(.falling) }
         }
     }
 
@@ -243,7 +359,7 @@ public final class OwlEngine {
             // Mid-air waypoints (fetching, reaching a wall) carry straight on.
             if ground(at: pos) == nil, let next = plan.first {
                 switch next {
-                case .fly, .climb, .take:
+                case .fly, .climb, .take, .hang:
                     while case .take(let i)? = plan.first { item = i; plan.removeFirst() }
                     if !plan.isEmpty { run(plan.removeFirst()); return }
                 default: break
@@ -255,7 +371,7 @@ public final class OwlEngine {
 
     private func climb(_ w: Wall, _ dt: Double) {
         guard let now = world.walls.first(where: { $0.id == w.id && $0.onLeft == w.onLeft }) else { enter(.falling); return }
-        pos.x = now.x + (now.onLeft ? -1 : 1) * size.width * 0.42
+        pos.x += (now.x + (now.onLeft ? -1 : 1) * size.width * 0.42 - pos.x) * CGFloat(min(1, dt * 14))
         // Climb in little heaves rather than at constant speed.
         pos.y += size.height * CGFloat(dt) * 0.8 * CGFloat(1 + sin(t * 9))
         if pos.y < now.y0 { pos.y = now.y0 }
@@ -333,6 +449,7 @@ public final class OwlEngine {
 
     /// Still something underfoot? If not, start falling.
     @discardableResult private func supported() -> Bool {
+        if isCaged { return true }
         if let l = ground(at: pos) { ledge = l; return true }
         ledge = nil; plan.removeAll(); vel = .zero
         enter(.falling)
@@ -341,6 +458,13 @@ public final class OwlEngine {
 
     /// When the window (or Dock) he's on moves, he moves with it.
     private func rideAlong(from old: World) {
+        cage?.ride(from: old, to: world)
+        if case .hanging(let id) = state {
+            guard let a = old.frames[id], let b = world.frames[id] else { return }
+            hangX += b.minX - a.minX; hangY += b.maxY - a.maxY
+            swing -= (b.minX - a.minX) / size.height * 0.7      // his body lags behind his feet
+            return
+        }
         if case .climbing(let w) = state, let a = old.frames[w.id], let b = world.frames[w.id] { pos.y += b.minY - a.minY; return }
         guard !isAirborne, let l = ledge, l.kind != .floor, let a = old.frames[l.id], let b = world.frames[l.id] else { return }
         let dx = b.minX - a.minX, dy = b.maxY - a.maxY
@@ -384,6 +508,13 @@ public final class OwlEngine {
     // MARK: Ideas
 
     private func nextIdea() -> [Step] {
+        if isCaged {
+            switch mode {
+            case .dance: return [.act(.dance, 6)]
+            case .sleep: return [.act(.sleep, 3600)]
+            default: return steps(for: [.look, .look, .sit, .sit, .sit, .preen, .sing, .flap, .spin, .sleep].randomElement(using: &rng)!)
+            }
+        }
         switch mode {
         case .stay: return [.act(.sit, 6), .act([.look, .sit, .preen].randomElement(using: &rng)!, 3)]
         case .dance: return [.act(.dance, 6)]
@@ -394,13 +525,13 @@ public final class OwlEngine {
         case .auto: break
         }
         let bag: [(Trick, Int)] = [(.walk, 22), (.look, 14), (.sit, 14), (.fly, 14), (.climb, 14), (.preen, 6), (.dance, 6),
-                                   (.jump, 5), (.spin, 4), (.fetch, 5), (.sleep, 4), (.sing, 3), (.flap, 3)]
+                                   (.jump, 5), (.spin, 4), (.fetch, 5), (.sleep, 4), (.sing, 3), (.flap, 3), (.hang, 7)]
         var n = Int.random(in: 0..<bag.reduce(0) { $0 + $1.1 }, using: &rng)
         for (k, w) in bag { if n < w { return steps(for: k) }; n -= w }
         return []
     }
 
-    private func steps(for trick: Trick) -> [Step] {
+    private func steps(for trick: Trick, asked: Bool = false) -> [Step] {
         let l = ledge ?? ground(at: pos)
         let screen = world.screen(near: pos)
         switch trick {
@@ -426,6 +557,11 @@ public final class OwlEngine {
             let out = CGPoint(x: side ? screen.maxX + size.width * 1.8 : screen.minX - size.width * 1.8, y: screen.midY)
             let i: Item = [.letter, .twig, .leaf, .mouse].randomElement(using: &rng)!
             return [.fly(out), .take(i), .fly(home), .show, .wait(1), .drop]
+        case .hang:
+            // When asked, he stays until someone moves him. On a whim, he gets bored after a bit.
+            let near = world.hooks.filter { $0.width >= size.width && screen.contains(CGPoint(x: $0.mid, y: $0.y - 1)) }
+            guard let h = near.filter({ $0.kind == .window }).randomElement(using: &rng) ?? near.randomElement(using: &rng) else { return steps(for: .fly) }
+            return [.fly(CGPoint(x: spot(on: h).x, y: h.y - size.height)), .hang(h.id, asked ? .infinity : .random(in: 8...16, using: &rng))]
         case .jump: return [.act(.jump, 1.5)]
         case .spin: return [.act(.spin, 2)]
         case .sleep: return [.act(.sleep, .random(in: 25...60, using: &rng))]
@@ -456,9 +592,13 @@ public final class OwlEngine {
         p.item = item
         let beat = Int(t * 4), flap: Wing = [.up, .out, .down, .out][Int(t * 14) % 4]
         switch state {
-        case .standing:
+        case .standing, .hanging:
             idleEyes(&p)
-            if thinking {
+            if case .hanging = state {
+                if case .open(let dx, let dy) = p.eyes { p.eyes = .open(dx: -dx, dy: -dy) }     // he's upside down
+                if abs(spin) > 2.5 { p.left = .out; p.right = .out }
+            }
+            if clock < ouchUntil { p.eyes = .squint; p.beakOpen = true } else if thinking {
                 p.eyes = .open(dx: beat / 3 % 2 == 0 ? 1 : -1, dy: -1); p.right = .hip
             } else if clock < happyUntil { p.eyes = .happy; p.blush = true; p.headDrop = beat % 2 }
             if talking { p.beakOpen = Int(clock * 7) % 2 == 0 }

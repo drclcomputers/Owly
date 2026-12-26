@@ -3,59 +3,42 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 56;
+	objectVersion = 77;
 	objects = {
 
 /* Begin PBXBuildFile section */
-		200AD7511CE672C5268868AA /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CC4A37336484160161941F5E /* Assets.xcassets */; };
-		384D4BC409D17914E9F92BA3 /* OwlController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F62A9850E4DB5B1AB54708DA /* OwlController.swift */; };
-		4098A962C2DF20D6E617F598 /* Prefs.swift in Sources */ = {isa = PBXBuildFile; fileRef = B898672970B778E3795E8621 /* Prefs.swift */; };
-		43FF8E6CCB1AD2255F32163E /* MacTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C9278D0494197DDDCE75548 /* MacTools.swift */; };
-		4A1EBAB6075974AFB2CC3302 /* Sprite.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E38DC133D15C9B750FD1429 /* Sprite.swift */; };
-		748E9AACC0A3AD65285E5679 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 610F5777BEBCE1F1E2091E96 /* AppDelegate.swift */; };
-		795EE3F9E25E8FD2868A424B /* Chat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34269B97BF8C7C228F698102 /* Chat.swift */; };
-		87ADBD27C423CC7D3D4C9251 /* World.swift in Sources */ = {isa = PBXBuildFile; fileRef = C355DADAFEA1C8A1D02EDD99 /* World.swift */; };
-		8A1C42EECF28B794F7DBBEEB /* Panels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 160AEF53829B053B6A555FC6 /* Panels.swift */; };
-		A3DD1C254BEC3B24C6F8BB86 /* Bubble.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DD8327C928131AB0C673D4E /* Bubble.swift */; };
-		AA38FD0B044D3C0F6D93BC48 /* Assistant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C59998C0F84E9135A11AEAE /* Assistant.swift */; };
-		B66FDDB6765A5E6B0F0CEDD5 /* Sparks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91D460FB72EE14932EACEFE9 /* Sparks.swift */; };
-		D14788E64286F8DFDE485532 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 261F20E092BB15998B4708C0 /* main.swift */; };
-		D5765224FF218F87ECDA06C4 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 903F4B0386788577E5C5EA97 /* SettingsView.swift */; };
-		E697C80FCA9DF68E96E72E5D /* Tools.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB79D94E24EB930B73766244 /* Tools.swift */; };
-		E82BDA54A62CD4F214142C17 /* WorldScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = D002CFAF37CE965B0622BDFE /* WorldScanner.swift */; };
-		EDC823C29ABA3FE1B8F95ECE /* Wire.swift in Sources */ = {isa = PBXBuildFile; fileRef = A49F08FFDB35C30F8A78184E /* Wire.swift */; };
-		EFCC44C461AD8FF4D51C26E7 /* AppleBrain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DDCA84F572FDC8AF6F92801 /* AppleBrain.swift */; };
-		FE3B57A77154114E234BC8D6 /* Engine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57219EC1666AA88E9F815A05 /* Engine.swift */; };
+		92FFB15730DFDB7B0090542C /* owly.gif in Resources */ = {isa = PBXBuildFile; fileRef = 92FFB15530DFDB7B0090542C /* owly.gif */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		0DDCA84F572FDC8AF6F92801 /* AppleBrain.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppleBrain.swift; sourceTree = "<group>"; };
-		160AEF53829B053B6A555FC6 /* Panels.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Panels.swift; sourceTree = "<group>"; };
-		261F20E092BB15998B4708C0 /* main.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
-		34269B97BF8C7C228F698102 /* Chat.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Chat.swift; sourceTree = "<group>"; };
-		3C59998C0F84E9135A11AEAE /* Assistant.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Assistant.swift; sourceTree = "<group>"; };
-		3E38DC133D15C9B750FD1429 /* Sprite.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Sprite.swift; sourceTree = "<group>"; };
-		4AB4330840A9E51B63295A09 /* README.md */ = {isa = PBXFileReference; includeInIndex = 1; path = README.md; sourceTree = "<group>"; };
-		4DD8327C928131AB0C673D4E /* Bubble.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Bubble.swift; sourceTree = "<group>"; };
-		57219EC1666AA88E9F815A05 /* Engine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Engine.swift; sourceTree = "<group>"; };
-		5A2D244672FC75E3E400DC88 /* Owly.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Owly.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		610F5777BEBCE1F1E2091E96 /* AppDelegate.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
-		6C9278D0494197DDDCE75548 /* MacTools.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacTools.swift; sourceTree = "<group>"; };
-		89F39C9E8CAB11CEE4120593 /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.0.sdk/System/Library/Frameworks/Cocoa.framework; sourceTree = DEVELOPER_DIR; };
-		903F4B0386788577E5C5EA97 /* SettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
-		91D460FB72EE14932EACEFE9 /* Sparks.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Sparks.swift; sourceTree = "<group>"; };
-		A49F08FFDB35C30F8A78184E /* Wire.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Wire.swift; sourceTree = "<group>"; };
-		B898672970B778E3795E8621 /* Prefs.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Prefs.swift; sourceTree = "<group>"; };
-		BFA3F94453F622466BF3DFB1 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		C355DADAFEA1C8A1D02EDD99 /* World.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = World.swift; sourceTree = "<group>"; };
-		CB79D94E24EB930B73766244 /* Tools.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Tools.swift; sourceTree = "<group>"; };
-		CC4A37336484160161941F5E /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		D002CFAF37CE965B0622BDFE /* WorldScanner.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WorldScanner.swift; sourceTree = "<group>"; };
-		F62A9850E4DB5B1AB54708DA /* OwlController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OwlController.swift; sourceTree = "<group>"; };
+		35388EC36566D67150B4E121 /* Owly.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Owly.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		696FF3163CB91385A183FD88 /* README.md */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		92FFB15530DFDB7B0090542C /* owly.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = owly.gif; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		90189CB8FA0A35EFF637EE9D /* Exceptions for "Owly" folder in "Owly" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 8C2D5ECDBAC13382DC5D8CFF /* Owly */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		6CD5ED05EBE976FE41805980 /* Owly */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				90189CB8FA0A35EFF637EE9D /* Exceptions for "Owly" folder in "Owly" target */,
+			);
+			path = Owly;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
 /* Begin PBXFrameworksBuildPhase section */
-		F34CEC169D1B3930C99E0497 /* Frameworks */ = {
+		00F3122A4FC30B3168DE3A6D /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -65,236 +48,105 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		0C74552AA9C767FF00511566 /* AI */ = {
+		92FFB15630DFDB7B0090542C /* docs */ = {
 			isa = PBXGroup;
 			children = (
-				0DDCA84F572FDC8AF6F92801 /* AppleBrain.swift */,
-				3C59998C0F84E9135A11AEAE /* Assistant.swift */,
-				6C9278D0494197DDDCE75548 /* MacTools.swift */,
-				CB79D94E24EB930B73766244 /* Tools.swift */,
-				A49F08FFDB35C30F8A78184E /* Wire.swift */,
+				92FFB15530DFDB7B0090542C /* owly.gif */,
 			);
-			name = AI;
-			path = AI;
+			path = docs;
 			sourceTree = "<group>";
 		};
-		12098E0A589599AE115FB226 /* Owly */ = {
+		98E692A3E7AAB537A9EE9874 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				282B536CB0BB73881B0C8064 /* App */,
-				36B9E34E0D54E21C6AC9C865 /* Owl */,
-				256D439DC4FF740065973CAA /* Desktop */,
-				0C74552AA9C767FF00511566 /* AI */,
-				832D4D0E0CBC0587C57BC4FC /* UI */,
-				CC4A37336484160161941F5E /* Assets.xcassets */,
-				BFA3F94453F622466BF3DFB1 /* Info.plist */,
-			);
-			name = Owly;
-			path = Owly;
-			sourceTree = "<group>";
-		};
-		256D439DC4FF740065973CAA /* Desktop */ = {
-			isa = PBXGroup;
-			children = (
-				F62A9850E4DB5B1AB54708DA /* OwlController.swift */,
-				160AEF53829B053B6A555FC6 /* Panels.swift */,
-				C355DADAFEA1C8A1D02EDD99 /* World.swift */,
-				D002CFAF37CE965B0622BDFE /* WorldScanner.swift */,
-			);
-			name = Desktop;
-			path = Desktop;
-			sourceTree = "<group>";
-		};
-		282B536CB0BB73881B0C8064 /* App */ = {
-			isa = PBXGroup;
-			children = (
-				610F5777BEBCE1F1E2091E96 /* AppDelegate.swift */,
-				B898672970B778E3795E8621 /* Prefs.swift */,
-				261F20E092BB15998B4708C0 /* main.swift */,
-			);
-			name = App;
-			path = App;
-			sourceTree = "<group>";
-		};
-		36B9E34E0D54E21C6AC9C865 /* Owl */ = {
-			isa = PBXGroup;
-			children = (
-				57219EC1666AA88E9F815A05 /* Engine.swift */,
-				91D460FB72EE14932EACEFE9 /* Sparks.swift */,
-				3E38DC133D15C9B750FD1429 /* Sprite.swift */,
-			);
-			name = Owl;
-			path = Owl;
-			sourceTree = "<group>";
-		};
-		6201E77B5A07AB3BE006BB22 /* Products */ = {
-			isa = PBXGroup;
-			children = (
-				5A2D244672FC75E3E400DC88 /* Owly.app */,
+				35388EC36566D67150B4E121 /* Owly.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
 		};
-		6226B3B22FF5C6E96FC33DA9 = {
+		9DFB9866AAE621AAF7571A62 = {
 			isa = PBXGroup;
 			children = (
-				6201E77B5A07AB3BE006BB22 /* Products */,
-				12098E0A589599AE115FB226 /* Owly */,
-				4AB4330840A9E51B63295A09 /* README.md */,
+				92FFB15630DFDB7B0090542C /* docs */,
+				6CD5ED05EBE976FE41805980 /* Owly */,
+				98E692A3E7AAB537A9EE9874 /* Products */,
+				696FF3163CB91385A183FD88 /* README.md */,
 			);
-			sourceTree = "<group>";
-		};
-		832D4D0E0CBC0587C57BC4FC /* UI */ = {
-			isa = PBXGroup;
-			children = (
-				4DD8327C928131AB0C673D4E /* Bubble.swift */,
-				34269B97BF8C7C228F698102 /* Chat.swift */,
-				903F4B0386788577E5C5EA97 /* SettingsView.swift */,
-			);
-			name = UI;
-			path = UI;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		DEF664069B4689D6E26362A5 /* Owly */ = {
+		8C2D5ECDBAC13382DC5D8CFF /* Owly */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = BBDA1F14222D1FEF4547DBB6 /* Build configuration list for PBXNativeTarget "Owly" */;
+			buildConfigurationList = 8BC1769639B89B6C32B4C6E7 /* Build configuration list for PBXNativeTarget "Owly" */;
 			buildPhases = (
-				7E84E3DBD77DBD4F849B75F5 /* Sources */,
-				F34CEC169D1B3930C99E0497 /* Frameworks */,
-				4FDC3B738841CC77E2EF7BED /* Resources */,
+				49CE900BABFD0BF6307805CC /* Sources */,
+				00F3122A4FC30B3168DE3A6D /* Frameworks */,
+				3F96A5408E13CDD745DCD1F4 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
+			fileSystemSynchronizedGroups = (
+				6CD5ED05EBE976FE41805980 /* Owly */,
+			);
 			name = Owly;
 			productName = Owly;
-			productReference = 5A2D244672FC75E3E400DC88 /* Owly.app */;
+			productReference = 35388EC36566D67150B4E121 /* Owly.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		F4A1891E3EAE25AFDFAAF73D /* Project object */ = {
+		4A0A86EE9AD40CC93A16AD6A /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				LastSwiftUpdateCheck = 1600;
 				LastUpgradeCheck = 1600;
 			};
-			buildConfigurationList = B823BA62A40C1EC770427404 /* Build configuration list for PBXProject "Owly" */;
-			compatibilityVersion = "Xcode 14.0";
+			buildConfigurationList = 7A1647A2C1BB6103236B7030 /* Build configuration list for PBXProject "Owly" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
 				Base,
 			);
-			mainGroup = 6226B3B22FF5C6E96FC33DA9;
-			minimizedProjectReferenceProxies = 0;
-			preferredProjectObjectVersion = 100;
-			productRefGroup = 6201E77B5A07AB3BE006BB22 /* Products */;
+			mainGroup = 9DFB9866AAE621AAF7571A62;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 98E692A3E7AAB537A9EE9874 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				DEF664069B4689D6E26362A5 /* Owly */,
+				8C2D5ECDBAC13382DC5D8CFF /* Owly */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		4FDC3B738841CC77E2EF7BED /* Resources */ = {
+		3F96A5408E13CDD745DCD1F4 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				200AD7511CE672C5268868AA /* Assets.xcassets in Resources */,
+				92FFB15730DFDB7B0090542C /* owly.gif in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		7E84E3DBD77DBD4F849B75F5 /* Sources */ = {
+		49CE900BABFD0BF6307805CC /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				748E9AACC0A3AD65285E5679 /* AppDelegate.swift in Sources */,
-				4098A962C2DF20D6E617F598 /* Prefs.swift in Sources */,
-				D14788E64286F8DFDE485532 /* main.swift in Sources */,
-				FE3B57A77154114E234BC8D6 /* Engine.swift in Sources */,
-				B66FDDB6765A5E6B0F0CEDD5 /* Sparks.swift in Sources */,
-				4A1EBAB6075974AFB2CC3302 /* Sprite.swift in Sources */,
-				384D4BC409D17914E9F92BA3 /* OwlController.swift in Sources */,
-				8A1C42EECF28B794F7DBBEEB /* Panels.swift in Sources */,
-				87ADBD27C423CC7D3D4C9251 /* World.swift in Sources */,
-				E82BDA54A62CD4F214142C17 /* WorldScanner.swift in Sources */,
-				EFCC44C461AD8FF4D51C26E7 /* AppleBrain.swift in Sources */,
-				AA38FD0B044D3C0F6D93BC48 /* Assistant.swift in Sources */,
-				43FF8E6CCB1AD2255F32163E /* MacTools.swift in Sources */,
-				E697C80FCA9DF68E96E72E5D /* Tools.swift in Sources */,
-				EDC823C29ABA3FE1B8F95ECE /* Wire.swift in Sources */,
-				A3DD1C254BEC3B24C6F8BB86 /* Bubble.swift in Sources */,
-				795EE3F9E25E8FD2868A424B /* Chat.swift in Sources */,
-				D5765224FF218F87ECDA06C4 /* SettingsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
-		034724907E0116B76C6E58F1 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_IDENTITY = "-";
-				CODE_SIGN_STYLE = Automatic;
-				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
-				ENABLE_APP_SANDBOX = NO;
-				ENABLE_HARDENED_RUNTIME = NO;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = Owly/Info.plist;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/../Frameworks",
-				);
-				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = app.owly.desktop;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = macosx;
-				SWIFT_VERSION = 5.0;
-			};
-			name = Release;
-		};
-		2483967BB548B5EA64612AE0 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_IDENTITY = "-";
-				CODE_SIGN_STYLE = Automatic;
-				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
-				ENABLE_APP_SANDBOX = NO;
-				ENABLE_HARDENED_RUNTIME = NO;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = Owly/Info.plist;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/../Frameworks",
-				);
-				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = app.owly.desktop;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = macosx;
-				SWIFT_VERSION = 5.0;
-			};
-			name = Debug;
-		};
-		6BEC486CB743E7CB1973CF10 /* Release */ = {
+		4B527DB00FCEDDCE316E009A /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -350,7 +202,7 @@
 			};
 			name = Release;
 		};
-		C83DE7BB8EA01A5BAFE000B8 /* Debug */ = {
+		5E60FF1713EB20356FE758F7 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -413,28 +265,80 @@
 			};
 			name = Debug;
 		};
+		7355FD5C20A32687FF2A9B6A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Owly/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.4;
+				PRODUCT_BUNDLE_IDENTIFIER = app.owly.desktop;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		CBC0303D018FE2F18506616F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Owly/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.4;
+				PRODUCT_BUNDLE_IDENTIFIER = app.owly.desktop;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		B823BA62A40C1EC770427404 /* Build configuration list for PBXProject "Owly" */ = {
+		7A1647A2C1BB6103236B7030 /* Build configuration list for PBXProject "Owly" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				C83DE7BB8EA01A5BAFE000B8 /* Debug */,
-				6BEC486CB743E7CB1973CF10 /* Release */,
+				5E60FF1713EB20356FE758F7 /* Debug */,
+				4B527DB00FCEDDCE316E009A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		BBDA1F14222D1FEF4547DBB6 /* Build configuration list for PBXNativeTarget "Owly" */ = {
+		8BC1769639B89B6C32B4C6E7 /* Build configuration list for PBXNativeTarget "Owly" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				034724907E0116B76C6E58F1 /* Release */,
-				2483967BB548B5EA64612AE0 /* Debug */,
+				7355FD5C20A32687FF2A9B6A /* Release */,
+				CBC0303D018FE2F18506616F /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
 	};
-	rootObject = F4A1891E3EAE25AFDFAAF73D /* Project object */;
+	rootObject = 4A0A86EE9AD40CC93A16AD6A /* Project object */;
 }
