@@ -13,17 +13,35 @@ import ApplicationServices
 	private(set) static var dockIsExact = false
 	static func refreshDock() { dockCache.at = .distantPast }
 	
-	static var dockFrame: CGRect? { dock(top: NSScreen.screens.first?.frame.maxY ?? 0) }
+	static var dockFrame: CGRect? { findDock(setup).frame }
 
-	static func scan(owl: CGSize) -> World {
-		let top = NSScreen.screens.first?.frame.maxY ?? 0
-		return build(windows(top: top, me: me), owl: owl, dockMayRefresh: true)
+	/// What the lookups need to know, gathered on the main thread so they can run on any other.
+	private struct Setup: Sendable {
+		var screens: [ScreenInfo], top: CGFloat, me: Int, trim: CGFloat, lift: CGFloat
+	}
+	private static var setup: Setup {
+		Setup(screens: NSScreen.screens.map { ScreenInfo(frame: $0.frame, visible: $0.visibleFrame) },
+			  top: NSScreen.screens.first?.frame.maxY ?? 0, me: me, trim: CGFloat(Prefs.shared.dockTrim), lift: CGFloat(Prefs.shared.dockLift))
 	}
 
-	static func scanInBackground(owl: CGSize, dockMayRefresh: Bool) async -> World {
-		let top = NSScreen.screens.first?.frame.maxY ?? 0, me = me
-		let found = await Task.detached(priority: .userInitiated) { windows(top: top, me: me) }.value
-		return build(found, owl: owl, dockMayRefresh: dockMayRefresh)
+	static func scan(owl: CGSize) -> World {
+		let now = setup
+		remember(findDock(now))
+		return World(windows: windows(top: now.top, me: now.me), screens: now.screens, dock: dockCache.frame, owl: owl)
+	}
+
+	static func scanInBackground(owl: CGSize) async -> World {
+		let now = setup, dockDue = Date().timeIntervalSince(dockCache.at) > 2
+		let (found, dock) = await Task.detached(priority: .userInitiated) {
+			(windows(top: now.top, me: now.me), dockDue ? findDock(now) : nil)
+		}.value
+		if let dock { remember(dock) }
+		return World(windows: found, screens: now.screens, dock: dockCache.frame, owl: owl)
+	}
+
+	private static func remember(_ d: (frame: CGRect?, exact: Bool)) {
+		dockCache = (Date(), d.frame)
+		dockIsExact = d.exact
 	}
 
 	nonisolated private static func windows(top: CGFloat, me: Int) -> [WindowInfo] {
@@ -40,36 +58,27 @@ import ApplicationServices
 		}
 	}
 
-	private static func build(_ windows: [WindowInfo], owl: CGSize, dockMayRefresh: Bool) -> World {
-		let screens = NSScreen.screens.map { ScreenInfo(frame: $0.frame, visible: $0.visibleFrame) }
-		let top = NSScreen.screens.first?.frame.maxY ?? 0
-		if dockMayRefresh && Date().timeIntervalSince(dockCache.at) > 2 { dockCache = (Date(), dock(top: top)) }
-		return World(windows: windows, screens: screens, dock: dockCache.frame, owl: owl)
-	}
-
-	private static func dock(top: CGFloat) -> CGRect? {
-		for s in NSScreen.screens {
-			let f = s.frame, v = s.visibleFrame
+	nonisolated private static func findDock(_ now: Setup) -> (frame: CGRect?, exact: Bool) {
+		for s in now.screens {
+			let f = s.frame, v = s.visible
 			let below = v.minY - f.minY, left = v.minX - f.minX, right = f.maxX - v.maxX
 			guard max(below, left, right) > 12 else { continue }
 			let atBottom = below > 12, depth = atBottom ? below : max(left, right)
 
-			let exact = exactDock(top: top)
-			dockIsExact = exact != nil
-			if let exact, f.intersects(exact) {
-				return atBottom ? CGRect(x: exact.minX, y: f.minY, width: exact.width, height: exact.maxY - f.minY) : exact
+			if let exact = exactDock(top: now.top), f.intersects(exact) {
+				return (atBottom ? CGRect(x: exact.minX, y: f.minY, width: exact.width, height: exact.maxY - f.minY) : exact, true)
 			}
-			let thick = max(10, depth - 4 + CGFloat(Prefs.shared.dockLift))
-			let long = min((atBottom ? f.width : v.height) * 0.97, max(120, estimatedLength(depth: depth) + CGFloat(Prefs.shared.dockTrim)))
-			if atBottom { return CGRect(x: f.midX - long / 2, y: f.minY, width: long, height: thick) }
-			return CGRect(x: left > right ? f.minX : f.maxX - thick, y: v.midY - long / 2, width: thick, height: long)
+			let thick = max(10, depth - 4 + now.lift)
+			let long = min((atBottom ? f.width : v.height) * 0.97, max(120, estimatedLength(depth: depth) + now.trim))
+			if atBottom { return (CGRect(x: f.midX - long / 2, y: f.minY, width: long, height: thick), false) }
+			return (CGRect(x: left > right ? f.minX : f.maxX - thick, y: v.midY - long / 2, width: thick, height: long), false)
 		}
-		return nil
+		return (nil, false)
 	}
 
 	/// Without Accessibility permission the Dock's length has to be worked out from what should be in it:
 	/// pinned apps, other open apps, recent apps, folders, Finder and the Trash.
-	private static func estimatedLength(depth: CGFloat) -> CGFloat {
+	nonisolated private static func estimatedLength(depth: CGFloat) -> CGFloat {
 		let d = UserDefaults(suiteName: "com.apple.dock")
 		func apps(_ key: String) -> Set<String> {
 			Set((d?.array(forKey: key) as? [[String: Any]] ?? []).compactMap { ($0["tile-data"] as? [String: Any])?["bundle-identifier"] as? String })
@@ -84,7 +93,7 @@ import ApplicationServices
 	}
 
 	/// With Accessibility permission the Dock tells exactly
-	private static func exactDock(top: CGFloat) -> CGRect? {
+	nonisolated private static func exactDock(top: CGFloat) -> CGRect? {
 		guard AXIsProcessTrusted(),
 			  let pid = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first?.processIdentifier
 		else { return nil }

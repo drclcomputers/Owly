@@ -81,6 +81,7 @@ private final class BubbleView: NSView {
 	private let view = BubbleView(frame: CGRect(x: 0, y: 0, width: 10, height: 10))
 	private var until = Date.distantPast
 	private var box = CGSize.zero
+	private var changed = true
 
 	init() {
 		panel.ignoresMouseEvents = true
@@ -97,6 +98,7 @@ private final class BubbleView: NSView {
 		let r = view.words.boundingRect(with: CGSize(width: 210, height: 2000), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
 		box = CGSize(width: r.width.rounded(.up) + 1 + Self.padX * 2, height: r.height.rounded(.up) + Self.padY * 2)
 		until = Date().addingTimeInterval(seconds)
+		changed = true
 		move(to: owl, upsideDown)
 		panel.orderFrontRegardless()
 	}
@@ -115,9 +117,12 @@ private final class BubbleView: NSView {
 		let m = BubbleView.margin
 		
 		let tail = side == .above || side == .below ? m + max(12, min(box.width - 12, owl.midX - o.x)) : m + max(12, min(box.height - 12, owl.midY - o.y))
+		let corner = CGPoint(x: (o.x - m).rounded(), y: (o.y - m).rounded())
+		guard changed || side != view.side || tail.rounded() != view.tail else { panel.setFrameOrigin(corner); return }
+		changed = false
 		view.side = side
 		view.tail = tail.rounded()
 		view.needsDisplay = true
-		panel.setFrame(CGRect(x: (o.x - m).rounded(), y: (o.y - m).rounded(), width: box.width + 2 * m, height: box.height + 2 * m), display: true)
+		panel.setFrame(CGRect(origin: corner, size: CGSize(width: box.width + 2 * m, height: box.height + 2 * m)), display: true)
 	}
 }

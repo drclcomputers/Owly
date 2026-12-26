@@ -23,7 +23,7 @@ import SwiftUI
 		let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
 		if let cg = OwlArt.menuGlyph.cgImage(.barn) {
 			let image = NSImage(cgImage: cg, size: NSSize(width: 16, height: 14))
-			image.isTemplate = true             
+			image.isTemplate = true
 			image.accessibilityDescription = "Owly"
 			item.button?.image = image
 		}
@@ -119,7 +119,11 @@ import SwiftUI
 		else { m.addItem(MenuAction("Put the cage away") { e.putCageAway() }) }
 		m.addItem(.separator())
 		let colours = NSMenu()
-		for t in OwlTheme.allCases { colours.addItem(MenuAction(t.rawValue, on: prefs.theme == t) { [weak self] in self?.prefs.theme = t; self?.owl.appearanceChanged() }) }
+		for t in OwlTheme.allCases {
+			let item = MenuAction(t.rawValue, on: prefs.theme == t) { [weak self] in self?.prefs.theme = t; self?.owl.appearanceChanged() }
+			item.image = portrait(t)
+			colours.addItem(item)
+		}
 		add(colours, "Feathers", to: m)
 		let sizes = NSMenu()
 		for (s, n) in [(2, "Small"), (3, "Medium"), (4, "Large")] { sizes.addItem(MenuAction(n, on: prefs.scale == s) { [weak self] in self?.prefs.scale = s; self?.owl.appearanceChanged() }) }
@@ -136,6 +140,15 @@ import SwiftUI
 			if self.owl.isVisible { self.closeChat(); self.owl.hide() } else { self.owl.show() }
 		})
 		m.addItem(MenuAction("Quit Owly") { NSApp.terminate(nil) })
+	}
+
+	private var portraits: [OwlTheme: NSImage] = [:]
+	private func portrait(_ t: OwlTheme) -> NSImage? {
+		if let p = portraits[t] { return p }
+		guard let cg = OwlArt.render(Pose()).cgImage(t) else { return nil }
+		let p = NSImage(cgImage: cg, size: NSSize(width: 36, height: 30))
+		portraits[t] = p
+		return p
 	}
 
 	private func add(_ sub: NSMenu, _ title: String, to m: NSMenu) {

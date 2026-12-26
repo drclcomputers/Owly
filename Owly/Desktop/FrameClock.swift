@@ -1,0 +1,124 @@
+// Copyright (c) 2026 @drclcomputers. All rights reserved.
+//
+// This work is licensed under the terms of the MIT license.
+// For a copy, see <https://opensource.org/licenses/MIT>.
+
+import AppKit
+import QuartzCore
+
+@MainActor final class FrameClock: NSObject {
+	var onFrame: (TimeInterval) -> Void = { _ in }
+	private(set) var rate = 60
+	private var link: CADisplayLink?
+	private var display: CGDirectDisplayID = 0
+	private var backup: Timer?
+	private var lastFrame: TimeInterval = 0
+	private var activity: NSObjectProtocol?
+
+	func start(on screen: NSScreen?) {
+		stop()
+		attach(to: screen ?? NSScreen.main)
+		stayAwake(rate >= 30)
+		checkSoon(0.05)
+		#if DEBUG
+		watchIdleTime()
+		#endif
+	}
+
+	func stop() {
+		link?.invalidate(); link = nil
+		backup?.invalidate(); backup = nil
+		display = 0; lastFrame = 0
+		stayAwake(false)
+	}
+
+	func follow(_ screen: NSScreen?) {
+		guard link != nil, let screen, Self.id(of: screen) != display else { return }
+		attach(to: screen)
+	}
+
+	func setRate(_ new: Int) {
+		guard new != rate else { return }
+		rate = new
+		link?.preferredFrameRateRange = range
+		stayAwake(new >= 30)
+	}
+
+	private var range: CAFrameRateRange {
+		CAFrameRateRange(minimum: Float(rate) * 0.8, maximum: Float(rate), preferred: Float(rate))
+	}
+
+	private static func id(of s: NSScreen) -> CGDirectDisplayID {
+		(s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? 0
+	}
+
+	private func attach(to screen: NSScreen?) {
+		link?.invalidate()
+		guard let screen else { link = nil; return }
+		display = Self.id(of: screen)
+		let l = screen.displayLink(target: self, selector: #selector(refresh))
+		l.preferredFrameRateRange = range
+		l.add(to: .main, forMode: .common)
+		link = l
+	}
+
+	@objc private func refresh(_ l: CADisplayLink) { frame(l.timestamp) }
+
+	private func frame(_ t: TimeInterval) {
+		guard t > lastFrame else { return }
+		lastFrame = t
+		onFrame(t)
+	}
+
+	private func checkSoon(_ delay: TimeInterval) {
+		let t = Timer(timeInterval: delay, repeats: false) { [weak self] _ in
+			MainActor.assumeIsolated { self?.check() }
+		}
+		RunLoop.main.add(t, forMode: .common)
+		backup = t
+	}
+
+	private func check() {
+		let now = CACurrentMediaTime(), late = now - lastFrame > 2.5 / Double(rate)
+		if late && CGDisplayIsAsleep(display) == 0 {
+			#if DEBUG
+			rescues += 1
+			#endif
+			frame(now)
+			checkSoon(1 / Double(rate))
+		} else { checkSoon(0.05) }
+	}
+
+	private func stayAwake(_ on: Bool) {
+		if on, activity == nil {
+			activity = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Owly is moving")
+		} else if !on, let a = activity {
+			ProcessInfo.processInfo.endActivity(a)
+			activity = nil
+		}
+	}
+
+	#if DEBUG
+	private var observer: CFRunLoopObserver?
+	private var sleptAt: TimeInterval = 0, slept: TimeInterval = 0
+	private var rescues = 0
+
+	func takeReport() -> (idle: TimeInterval, rescues: Int) {
+		defer { slept = 0; rescues = 0 }
+		return (slept, rescues)
+	}
+
+	private func watchIdleTime() {
+		guard observer == nil else { return }
+		let watching = CFRunLoopActivity.beforeWaiting.rawValue | CFRunLoopActivity.afterWaiting.rawValue
+		observer = CFRunLoopObserverCreateWithHandler(nil, watching, true, 0) { [weak self] _, activity in
+			MainActor.assumeIsolated {
+				guard let self else { return }
+				if activity == .beforeWaiting { self.sleptAt = CACurrentMediaTime() }
+				else if self.sleptAt > 0 { self.slept += CACurrentMediaTime() - self.sleptAt; self.sleptAt = 0 }
+			}
+		}
+		CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
+	}
+	#endif
+}

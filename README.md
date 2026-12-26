@@ -18,8 +18,8 @@ There's no Dock icon, just a small owl in the menu bar.
 - **Fun to bother.** Punch him, throw him, pet him, hang him upside down or put him in a birdcage.
 - **Private by default.** Chat runs on Apple's on-device model. Cloud models are optional and use your own API key.
 - **Does things on your Mac.** He handles apps, files, timers, music, volume, the clipboard and more, and asks before anything risky.
-- **Yours to style.** Four feather colours, three sizes, and sounds you can switch off.
-- **Native and small.** Swift, SpriteKit and SwiftUI, with no third-party dependencies. The art and Owly's own sounds are generated in code.
+- **Yours to style.** Eleven feather colours, including the whole rainbow, three sizes, and sounds you can switch off.
+- **Native and small.** Swift, Core Animation and SwiftUI, with no third-party dependencies. The art and Owly's own sounds are generated in code.
 
 ## Requirements
 

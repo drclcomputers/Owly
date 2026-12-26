@@ -4,10 +4,10 @@
 // For a copy, see <https://opensource.org/licenses/MIT>.
 
 import AppKit
-import SpriteKit
+import QuartzCore
 import UniformTypeIdentifiers
 
-@MainActor final class OwlController: NSObject, SKSceneDelegate {
+@MainActor final class OwlController {
 	let engine: OwlEngine
 	var onMenu: (NSEvent, NSView) -> Void = { _, _ in }
 	var onChat: () -> Void = {}
@@ -16,8 +16,7 @@ import UniformTypeIdentifiers
 	private let prefs = Prefs.shared
 	private let panel: GhostPanel
 	private let view: OwlView
-	private let scene: SKScene
-	private let sprite = SKSpriteNode()
+	private let clock = FrameClock()
 	private let sparks = SparkPanel()
 	private lazy var cagePanel = CagePanel(owner: self)
 	let sounds = SoundPlayer()
@@ -25,7 +24,7 @@ import UniformTypeIdentifiers
 	private var pressedCage = false
 	let bubble = BubblePanel()
 
-	private var textures: [Pose: SKTexture] = [:]
+	private var images: [Pose: CGImage] = [:]
 	private var bitmap = Bitmap(width: OwlArt.width, height: OwlArt.height)
 	private var shown: Pose?
 	private var last: TimeInterval = 0
@@ -35,6 +34,10 @@ import UniformTypeIdentifiers
 	private var grabbed = false
 	private var stroke: (x: CGFloat, dir: CGFloat, turns: Int, since: TimeInterval) = (0, 0, 0, 0)
 	private var chatterAt = 25.0
+	private var saidLately: [String] = []
+	#if DEBUG
+	private var heard = "", lastCause = ""
+	#endif
 	private var talkUntil = 0.0
 
 	private var scale: CGFloat { CGFloat(prefs.scale) }
@@ -42,25 +45,18 @@ import UniformTypeIdentifiers
 	private var below: CGFloat { 14 * scale }
 	private var windowSize: CGSize { CGSize(width: 64 * scale, height: 62 * scale) }
 
-	override init() {
+	init() {
 		let s = CGFloat(Prefs.shared.scale)
 		let size = CGSize(width: 64 * s, height: 62 * s)
 		engine = OwlEngine(size: CGSize(width: CGFloat(OwlArt.bodyWidth) * s, height: CGFloat(OwlArt.bodyHeight) * s))
 		panel = GhostPanel(size: size)
 		view = OwlView(frame: CGRect(origin: .zero, size: size))
-		scene = SKScene(size: size)
-		super.init()
 		view.owner = self
-		view.allowsTransparency = true
 		view.registerForDraggedTypes([.fileURL])
-		scene.backgroundColor = .clear
-		scene.scaleMode = .resizeFill
-		scene.delegate = self
-		scene.addChild(sprite)
-		sprite.anchorPoint = CGPoint(x: 0.5, y: CGFloat(OwlArt.bodyHeight) / 2 / CGFloat(OwlArt.height))
+		view.picture.anchorPoint = CGPoint(x: 0.5, y: CGFloat(OwlArt.bodyHeight) / 2 / CGFloat(OwlArt.height))
 		panel.contentView = view
 		panel.ignoresMouseEvents = true
-		view.presentScene(scene)
+		clock.onFrame = { [weak self] t in self?.update(t) }
 	}
 
 	var isVisible: Bool { panel.isVisible }
@@ -70,14 +66,14 @@ import UniformTypeIdentifiers
 		let s = NSScreen.main?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1200, height: 800)
 		engine.place(at: CGPoint(x: s.midX, y: s.maxY - bodySize.height * 1.5))
 		last = 0
-		view.isPaused = false
 		panel.orderFrontRegardless()
+		clock.start(on: panel.screen)
 	}
 
-	func hide() { panel.orderOut(nil); view.isPaused = true; bubble.hide(); cagePanel.hide(); sounds.stop() }
+	func hide() { clock.stop(); panel.orderOut(nil); sparks.hide(); bubble.hide(); cagePanel.hide(); sounds.stop() }
 
 	func appearanceChanged() {
-		textures = [:]; shown = nil
+		images = [:]; shown = nil
 		engine.size = bodySize
 		panel.setContentSize(windowSize)
 	}
@@ -104,8 +100,20 @@ import UniformTypeIdentifiers
 
 	// MARK: Every frame
 
-	nonisolated func update(_ currentTime: TimeInterval, for scene: SKScene) {
-		MainActor.assumeIsolated { frame(currentTime) }
+	private func update(_ now: TimeInterval) {
+		#if DEBUG
+		let cause = lastCause, rate = clock.rate, report = clock.takeReport()
+		let gap = last == 0 ? 0 : now - last, expected = 1 / Double(rate), start = CACurrentMediaTime()
+		frame(now)
+		let own = CACurrentMediaTime() - start
+		if gap > expected * 2.5 || own > expected {
+			print(String(format: "Owly: %.0f ms between frames (expected %.0f). Own work %.1f ms, app waiting for %.0f ms, backup used %d times, while %@%@",
+						 gap * 1000, expected * 1000, own * 1000, report.idle * 1000, report.rescues, String("\(engine.state)".prefix(24)), cause.isEmpty ? "" : ", right after " + cause))
+		}
+		lastCause = heard + (rate == clock.rate ? "" : " [rate \(rate) to \(clock.rate)]")
+		#else
+		frame(now)
+		#endif
 	}
 
 	private func frame(_ now: TimeInterval) {
@@ -114,9 +122,10 @@ import UniformTypeIdentifiers
 		if now >= scanAt && !scanning {
 			scanning = true
 			scanAt = now + (engine.isAsleep ? 0.5 : 0.1)
-			let size = bodySize, resting = !engine.isAirborne
+			clock.follow(panel.screen)
+			let size = bodySize
 			Task { [weak self] in
-				let world = await WorldScanner.scanInBackground(owl: size, dockMayRefresh: resting)
+				let world = await WorldScanner.scanInBackground(owl: size)
 				self?.scanning = false
 				self?.engine.world = world
 			}
@@ -124,7 +133,7 @@ import UniformTypeIdentifiers
 		let mouse = NSEvent.mouseLocation
 		engine.cursor = mouse
 		engine.talking = now < talkUntil
-		engine.tick(dt)
+		engine.tick(min(dt, 0.1))
 		handleEvents()
 		draw()
 
@@ -139,26 +148,29 @@ import UniformTypeIdentifiers
 		sparks.tidy()
 		chatter(now)
 		let fastest = panel.screen?.maximumFramesPerSecond ?? 60
-		let fps = engine.isAsleep ? 12 : engine.isCalm ? 30 : engine.isAirborne ? max(60, fastest) : 60
-		if view.preferredFramesPerSecond != fps { view.preferredFramesPerSecond = fps }
-		if let c = engine.cage { cagePanel.draw(c, occupied: engine.isCaged, fps: fps) } else { cagePanel.hide() }
+		let fps = engine.isAsleep ? 12 : engine.isAirborne ? max(60, fastest) : 60
+		clock.setRate(fps)
+		if let c = engine.cage { cagePanel.draw(c, occupied: engine.isCaged) } else { cagePanel.hide() }
 	}
 
 	private func draw() {
+		CATransaction.begin()
+		CATransaction.setDisableActions(true)
+		defer { CATransaction.commit() }
 		let pose = engine.pose
 		if pose != shown {
 			shown = pose
 			bitmap = OwlArt.render(pose)
-			if textures.count > 400 { textures = [:] }
-			let t = textures[pose] ?? bitmap.texture(prefs.theme)
-			textures[pose] = t
-			sprite.texture = t
+			if images.count > 400 { images = [:] }
+			let image = images[pose] ?? bitmap.cgImage(prefs.theme)
+			images[pose] = image
+			view.picture.contents = image
 		}
 		let st = engine.stretch
-		sprite.size = CGSize(width: CGFloat(OwlArt.width) * scale * (2 - st), height: CGFloat(OwlArt.height) * scale * st)
-		sprite.position = CGPoint(x: windowSize.width / 2, y: below + bodySize.height / 2 * st)
-		sprite.zRotation = engine.rotation
-		
+		view.picture.bounds = CGRect(x: 0, y: 0, width: CGFloat(OwlArt.width) * scale * (2 - st), height: CGFloat(OwlArt.height) * scale * st)
+		view.picture.position = CGPoint(x: windowSize.width / 2, y: below + bodySize.height / 2 * st)
+		view.picture.transform = CATransform3DMakeRotation(engine.rotation, 0, 0, 1)
+
 		let k = panel.backingScaleFactor
 		panel.setFrameOrigin(CGPoint(x: ((engine.pos.x - windowSize.width / 2) * k).rounded() / k, y: ((engine.pos.y + engine.hop - below) * k).rounded() / k))
 	}
@@ -173,6 +185,9 @@ import UniformTypeIdentifiers
 
 	private func handleEvents() {
 		let events = engine.events
+		#if DEBUG
+		heard = events.map { String("\($0)".prefix(20)) }.joined(separator: ", ")
+		#endif
 		engine.events.removeAll()
 		let c = CGPoint(x: engine.pos.x, y: engine.pos.y + bodySize.height / 2), head = CGPoint(x: c.x, y: engine.pos.y + bodySize.height)
 		func spark(_ s: Spark, _ n: Int, _ p: CGPoint) { sparks.emit(s, count: n, at: p, theme: prefs.theme, scale: max(2, scale - 1)) }
@@ -207,15 +222,19 @@ import UniformTypeIdentifiers
 	}
 
 	private func quip(_ lines: [String], chance: Double) {
-		guard prefs.chatty, !engine.listening, Double.random(in: 0...1) < chance, let l = lines.randomElement() else { return }
-		say(l, for: 2.6)
+		guard prefs.chatty, !engine.listening, Double.random(in: 0...1) < chance else { return }
+		let fresh = lines.filter { !saidLately.contains($0) }
+		guard let l = (fresh.isEmpty ? lines : fresh).randomElement() else { return }
+		saidLately = (saidLately + [l]).suffix(60)
+		say(l, for: max(2.6, 1.6 + Double(l.count) * 0.055))
 	}
 
 	private func chatter(_ now: TimeInterval) {
 		if chatterAt < now - 1000 { chatterAt = now + 30 }
 		guard now > chatterAt else { return }
+		guard engine.isCalm, !engine.isAsleep, !engine.listening else { chatterAt = now + 5; return }
 		chatterAt = now + .random(in: 120...300)
-		if engine.isCalm && !engine.isAsleep { quip(Lines.idle, chance: 1) }
+		quip(Bool.random() ? Lines.questions : Lines.idle + Lines.timely(Date()), chance: 1)
 	}
 
 	private func feelStroke(_ x: CGFloat, _ now: TimeInterval) {
@@ -230,7 +249,15 @@ import UniformTypeIdentifiers
 
 	// MARK: Mouse
 	
-	func mouseDown(cage: Bool) { press = NSEvent.mouseLocation; grabbed = false; pressedCage = cage }
+	func mouseDown(_ event: NSEvent, in view: NSView, cage: Bool) {
+		if event.modifierFlags.contains(.control) { onMenu(event, view); return }
+		press = NSEvent.mouseLocation; grabbed = false; pressedCage = cage
+	}
+	func accept(_ drop: NSDraggingInfo) -> Bool {
+		let found = drop.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+		if !found.isEmpty { onDrop(found) }
+		return !found.isEmpty
+	}
 	func mouseDragged() {
 		guard let from = press else { return }
 		let p = NSEvent.mouseLocation
@@ -251,39 +278,99 @@ import UniformTypeIdentifiers
 	}
 }
 
-final class OwlView: SKView {
+final class OwlView: NSView {
 	weak var owner: OwlController?
 	var isCage = false
-	override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-	override func mouseDown(with event: NSEvent) {
-		if event.modifierFlags.contains(.control) { owner?.onMenu(event, self) } else { owner?.mouseDown(cage: isCage) }
+	let picture = CALayer()
+
+	override init(frame: NSRect) {
+		super.init(frame: frame)
+		layer = CALayer()
+		wantsLayer = true
+		picture.magnificationFilter = .nearest
+		layer?.addSublayer(picture)
 	}
+	required init?(coder: NSCoder) { fatalError("not used") }
+
+	override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+	override func mouseDown(with event: NSEvent) { owner?.mouseDown(event, in: self, cage: isCage) }
 	override func mouseDragged(with event: NSEvent) { owner?.mouseDragged() }
 	override func mouseUp(with event: NSEvent) { owner?.mouseUp(option: event.modifierFlags.contains(.option), clicks: event.clickCount) }
 	override func rightMouseDown(with event: NSEvent) { owner?.onMenu(event, self) }
 
 	override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { .copy }
-	override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-		let found = sender.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
-		guard !found.isEmpty else { return false }
-		owner?.onDrop(found)
-		return true
-	}
+	override func performDragOperation(_ sender: NSDraggingInfo) -> Bool { owner?.accept(sender) ?? false }
 }
 
 enum Lines {
-	static let ouch = ["Hoo!", "Ow!", "Hey!", "My feathers!", "Rude."]
-	static let angry = ["Okay, that's enough!", "I have talons, you know.", "Who hurt you?", "I'm telling the penguin."]
-	static let furious = ["HOOT!!", "I'm unionising.", "Is this helping? Do you feel better?"]
-	static let petted = ["Hoo hoo ♥", "Little to the left…", "Best human.", "*happy hoot*"]
-	static let grabbed = ["Whoa!", "Put me down!", "Wheee!", "I can fly myself, thanks."]
-	static let woke = ["I wasn't asleep!", "Hoo's there?", "Five more minutes…"]
-	static let caged = ["I know my rights.", "Is this about the sticks?", "One star. Drafty.", "Fine. But I want a mirror."]
-	static let freed = ["Freedom!", "I was about to escape anyway.", "I'm keeping the key."]
-	static let refused = ["Bit cramped in here for that.", "Open the door first?", "With these bars?"]
-	static let hung = ["All the blood's going to my beak.", "Bats do this for fun?", "You're upside down.", "Wheee!"]
+	static let ouch = ["Hoo!", "Ow!", "Hey!", "My feathers!", "Rude.", "What was that for?", "I felt that.", "Was it something I said?", "Watch the beak!"]
+	static let angry = ["Okay, that's enough!", "I have talons, you know.", "Who hurt you?", "I'm telling the penguin.", "I'm writing this down.", "Do you do this to the Finder?", "Everything is spinning."]
+	static let furious = ["HOOT!!", "I'm unionising.", "Is this helping? Do you feel better?", "I know where your files are.", "Fine. No more sticks for you.", "Clippy never had to put up with this."]
+	static let petted = ["Hoo hoo ♥", "Little to the left…", "Best human.", "*happy hoot*", "You may continue.", "Right behind the ear tufts, yes.", "Don't tell the other owls.", "I'd purr, but I'm not built for it."]
+	static let grabbed = ["Whoa!", "Put me down!", "Wheee!", "I can fly myself, thanks.", "Where are we going?", "Careful, I'm vintage.", "Is this a kidnapping?", "Higher!"]
+	static let woke = ["I wasn't asleep!", "Hoo's there?", "Five more minutes…", "I was resting my eyes.", "What year is it?", "I dreamt I was a spreadsheet."]
+	static let caged = ["I know my rights.", "Is this about the sticks?", "One star. Drafty.", "Fine. But I want a mirror.", "What did I do?", "I'd like to call my lawyer.", "It's brass? Fancy."]
+	static let freed = ["Freedom!", "I was about to escape anyway.", "I'm keeping the key.", "The air smells different out here.", "We never speak of this again."]
+	static let refused = ["Bit cramped in here for that.", "Open the door first?", "With these bars?", "I'd love to. Look around, though."]
+	static let hung = ["All the blood's going to my beak.", "Bats do this for fun?", "You're upside down.", "Wheee!", "Is this good for my back?", "Everything looks better this way.", "I can see your crumbs from here."]
 	static let gifts: [Item: String] = [.letter: "You've got mail! (It's blank.)", .twig: "I found a stick!", .leaf: "This leaf is for you.", .mouse: "I brought a spare mouse."]
-	static let idle = ["Right-click me if you need something.", "It looks like you're working. Bold.", "Nice window. Good grip.", "Drop a file on me, I'll carry it.", "Hold my head against a window's top edge and let go.",
-					   "Press ⌃⌥O to chat.", "Have you had some water?", "I can turn my head all the way round. Can you?", "Save your work. Trust me.",
-					   "The view from up here is great.", "Blink. You've been staring."]
+
+	static let questions = [
+		// Looking after you
+		"Have you had some water?", "When did you last stand up?", "How's your posture right now?", "Have you eaten something today?",
+		"Is it time for a stretch?", "When did you last look out of a window?", "Are your shoulders up by your ears again?", "Could you use a five-minute break?",
+		// Work
+		"What are you working on?", "What's the one thing you want done today?", "Is that tab still useful?", "How many tabs are open? Be honest.",
+		"Did you save that?", "When was your last backup?", "Is your Desktop tidy? I live here, you know.", "Want me to set a timer?",
+		"Need a second pair of eyes? Mine are huge.", "Are you procrastinating? I won't tell.", "Is it done, or is it \u{201C}done\u{201D}?", "Should that meeting have been an email?",
+		// Getting to know you
+		"How are you doing? Really.", "What made you smile today?", "What are you listening to?", "Tea or coffee?", "Learned anything new today?",
+		"What would you do with a free afternoon?", "Early bird or night owl? I have a favourite.", "Is there someone you've been meaning to call?",
+		// Owl matters
+		"Do you think the Dock likes me?", "Does this wallpaper make my beak look big?", "If I fall off a window, does it make a sound?", "Would you still like me without the sticks?",
+		"Have you seen a mouse? Not that kind.", "Who's a good owl?", "What does the Escape key escape from?", "Where do closed windows go?", "Do you think Clippy is happy?",
+	]
+
+	static let idle = [
+		// What he can do
+		"Right-click me if you need something.", "Drop a file on me, I'll carry it.", "Press ⌃⌥O to chat.", "Hold my head against a window's top edge and let go.",
+		"I come in other colours. Right-click me, then Feathers.", "Ask me to find a file. I'm good at finding things.", "Type @ in the chat to hand me a file.", "Stroke me with the cursor. No reason.",
+		"I can set timers. Tea has never been safer.",
+		// Looking after you
+		"Blink. You've been staring.", "Save your work. Trust me.", "Unclench your jaw.", "Take a slow breath. I'll wait.", "Look at something far away for a bit. Owl's advice.", "Small steps still count.",
+		"You're doing better than you think.", "It's okay to stop for today.",
+		// Owl facts
+		"I can turn my head all the way round. Nearly.", "Real owls can't move their eyes. I got an upgrade.", "A group of owls is called a parliament. We get more done.", "Owls fly almost silently. I'm still practising.",
+		"Some owls live underground. Imagine the rent.",
+		// Life on the desktop
+		"It looks like you're working. Bold.", "Nice window. Good grip.", "The view from up here is great.", "This is my favourite window. Don't close it.", "I counted your icons. I lost count.",
+		"I'm not lazy, I'm on standby.", "Quiet today. Suspiciously quiet.", "I once fell off a spreadsheet. Row 400.", "Somewhere, a printer is lying to someone.", "I'd help, but I have wings, not hands.",
+		"The cursor and I are not on speaking terms.", "Back in the 90s we had to walk to every window.", "My to-do list says \u{201C}hoot\u{201D}. Hoot. Done.",
+	]
+
+	static func timely(_ date: Date, _ calendar: Calendar = .current) -> [String] {
+		let c = calendar.dateComponents([.hour, .weekday, .month, .day], from: date)
+		var out: [String]
+		switch c.hour ?? 12 {
+		case 5..<11: out = ["Good morning! I should be in bed.", "Had breakfast yet?", "What's the plan for today?", "New day. Same owl."]
+		case 11..<14: out = ["Is it lunchtime? It feels like lunchtime.", "Don't eat lunch at the keyboard. I see the crumbs."]
+		case 14..<18: out = ["Afternoon slump? Try a short walk.", "The day's more than half done. How's it going?", "Snack o'clock?"]
+		case 18..<22: out = ["Evening! My shift is just starting.", "Still working, or is this the fun part?", "What was the best bit of today?"]
+		default: out = ["It's late. I'm meant to be up. Are you?", "One more minute, or one more hour?", "Whatever it is, it'll still be there tomorrow.", "Night owls unite. Then sleep."]
+		}
+		switch c.weekday {
+		case 2: out += ["Monday. We'll get through it together."]
+		case 6: out += ["It's Friday! Any plans?"]
+		case 1, 7: out += ["It's the weekend. Is this work?", "Doing anything nice this weekend?"]
+		default: break
+		}
+		switch (c.month ?? 0, c.day ?? 0) {
+		case (1, 1): out += ["Happy New Year!", "Any resolutions? Mine is more sticks."]
+		case (10, 31): out += ["Boo. I mean hoo.", "I'm the scariest thing on this desktop."]
+		case (12, 20...26): out += ["Happy holidays!", "Did you get anything nice? I got a stick."]
+		case (12, 31): out += ["Last day of the year. How was it?"]
+		default: break
+		}
+		return out
+	}
 }
