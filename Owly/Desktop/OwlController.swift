@@ -30,6 +30,7 @@ import UniformTypeIdentifiers
 	private var shown: Pose?
 	private var last: TimeInterval = 0
 	private var scanAt = 0.0
+	private var scanning = false
 	private var press: CGPoint?
 	private var grabbed = false
 	private var stroke: (x: CGFloat, dir: CGFloat, turns: Int, since: TimeInterval) = (0, 0, 0, 0)
@@ -110,9 +111,15 @@ import UniformTypeIdentifiers
 	private func frame(_ now: TimeInterval) {
 		let dt = last == 0 ? 0 : now - last
 		last = now
-		if now >= scanAt {
-			engine.world = WorldScanner.scan(owl: bodySize)
+		if now >= scanAt && !scanning {
+			scanning = true
 			scanAt = now + (engine.isAsleep ? 0.5 : 0.1)
+			let size = bodySize, resting = !engine.isAirborne
+			Task { [weak self] in
+				let world = await WorldScanner.scanInBackground(owl: size, dockMayRefresh: resting)
+				self?.scanning = false
+				self?.engine.world = world
+			}
 		}
 		let mouse = NSEvent.mouseLocation
 		engine.cursor = mouse
@@ -131,7 +138,8 @@ import UniformTypeIdentifiers
 		bubble.follow(anchor, upsideDown: isUpsideDown)
 		sparks.tidy()
 		chatter(now)
-		let fps = engine.isAsleep ? 12 : engine.isCalm ? 30 : 60
+		let fastest = panel.screen?.maximumFramesPerSecond ?? 60
+		let fps = engine.isAsleep ? 12 : engine.isCalm ? 30 : engine.isAirborne ? max(60, fastest) : 60
 		if view.preferredFramesPerSecond != fps { view.preferredFramesPerSecond = fps }
 		if let c = engine.cage { cagePanel.draw(c, occupied: engine.isCaged, fps: fps) } else { cagePanel.hide() }
 	}
@@ -150,7 +158,9 @@ import UniformTypeIdentifiers
 		sprite.size = CGSize(width: CGFloat(OwlArt.width) * scale * (2 - st), height: CGFloat(OwlArt.height) * scale * st)
 		sprite.position = CGPoint(x: windowSize.width / 2, y: below + bodySize.height / 2 * st)
 		sprite.zRotation = engine.rotation
-		panel.setFrameOrigin(CGPoint(x: (engine.pos.x - windowSize.width / 2).rounded(), y: (engine.pos.y + engine.hop - below).rounded()))
+		
+		let k = panel.backingScaleFactor
+		panel.setFrameOrigin(CGPoint(x: ((engine.pos.x - windowSize.width / 2) * k).rounded() / k, y: ((engine.pos.y + engine.hop - below) * k).rounded() / k))
 	}
 
 	private func hit(_ point: CGPoint) -> Bool {

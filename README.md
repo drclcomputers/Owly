@@ -8,7 +8,7 @@
 
 </div>
 
-Remember the desktop helpers of the 90s? Owly is one of those, with better manners and a real brain. He walks along your windows, climbs the Dock, naps, and flies off-screen to bring you sticks. Ask him something and he'll chat, open apps, find files or set a timer.
+Remember the desktop helpers of the 90s - Clippy (the best), BonziBuddy (actually that's not the best example... Owly is not a virus) or even Microsoft Bob (remember that yellow dog)? Owly is one of those, with better manners and a real brain. He walks along your windows, climbs the Dock, naps, and flies off-screen to bring you sticks. Ask him something and he'll chat, open apps, find files or set a timer.
 
 There's no Dock icon, just a small owl in the menu bar.
 
@@ -109,3 +109,7 @@ Good places to start tinkering:
 - **Rewrite his jokes:** `Lines` in `Desktop/OwlController.swift`.
 - **Change his personality:** `persona` in `AI/Assistant.swift`.
 - **Teach him a new skill:** describe it in `AI/Tools.swift`, then carry it out in `AI/MacTools.swift`.
+
+## Acknowledgements
+
+- **This project was mainly built by Claude. I wanted to test the new Opus 5.6 model and see if it can fully design an assistant like this one with just a few prompts (only took ONE to produce a fully working version and another one to add the cage and sounds). My only touch in this project was the idea, name and some small bug fixes. Everything else was written and created by Claude, including the owl sprites.**

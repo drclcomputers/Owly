@@ -16,11 +16,19 @@ import ApplicationServices
 	static var dockFrame: CGRect? { dock(top: NSScreen.screens.first?.frame.maxY ?? 0) }
 
 	static func scan(owl: CGSize) -> World {
-		let screens = NSScreen.screens.map { ScreenInfo(frame: $0.frame, visible: $0.visibleFrame) }
-		
 		let top = NSScreen.screens.first?.frame.maxY ?? 0
+		return build(windows(top: top, me: me), owl: owl, dockMayRefresh: true)
+	}
+
+	static func scanInBackground(owl: CGSize, dockMayRefresh: Bool) async -> World {
+		let top = NSScreen.screens.first?.frame.maxY ?? 0, me = me
+		let found = await Task.detached(priority: .userInitiated) { windows(top: top, me: me) }.value
+		return build(found, owl: owl, dockMayRefresh: dockMayRefresh)
+	}
+
+	nonisolated private static func windows(top: CGFloat, me: Int) -> [WindowInfo] {
 		let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
-		let windows = list.compactMap { w -> WindowInfo? in
+		return list.compactMap { w -> WindowInfo? in
 			guard w[kCGWindowLayer as String] as? Int == 0,
 				  let pid = w[kCGWindowOwnerPID as String] as? Int, pid != me,
 				  let id = w[kCGWindowNumber as String] as? Int,
@@ -30,7 +38,12 @@ import ApplicationServices
 				  r.width >= 150, r.height >= 100 else { return nil }
 			return WindowInfo(id: id, frame: CGRect(x: r.minX, y: top - r.maxY, width: r.width, height: r.height))
 		}
-		if Date().timeIntervalSince(dockCache.at) > 2 { dockCache = (Date(), dock(top: top)) }
+	}
+
+	private static func build(_ windows: [WindowInfo], owl: CGSize, dockMayRefresh: Bool) -> World {
+		let screens = NSScreen.screens.map { ScreenInfo(frame: $0.frame, visible: $0.visibleFrame) }
+		let top = NSScreen.screens.first?.frame.maxY ?? 0
+		if dockMayRefresh && Date().timeIntervalSince(dockCache.at) > 2 { dockCache = (Date(), dock(top: top)) }
 		return World(windows: windows, screens: screens, dock: dockCache.frame, owl: owl)
 	}
 

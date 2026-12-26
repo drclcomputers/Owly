@@ -64,7 +64,16 @@ public final class OwlEngine {
 	private var clock = 0.0
 	private var restUntil = 1.5
 	private var ledge: Ledge?
-	private var flight: (from: CGPoint, to: CGPoint, lift: CGFloat, time: Double)?
+	private struct Flight {
+		var from: CGPoint, c1: CGPoint, c2: CGPoint, to: CGPoint, time: Double, window: Int?
+		func at(_ u: Double) -> CGPoint {
+			let e = CGFloat(u), k = 1 - e
+			let a = k * k * k, b = 3 * k * k * e, c = 3 * k * e * e, d = e * e * e
+			return CGPoint(x: a * from.x + b * c1.x + c * c2.x + d * to.x, y: a * from.y + b * c1.y + c * c2.y + d * to.y)
+		}
+	}
+	private var flight: Flight?
+	private var wingbeat = 0.0, effort = 1.0
 	private var streak = 0, lastPunch = -10.0
 	private var emitAt = 0.0
 	private var dragOffset = CGVector.zero, dragTarget = CGPoint.zero
@@ -240,8 +249,11 @@ public final class OwlEngine {
 	// MARK: Frame update
 
 	public func tick(_ dt: Double) {
-		var left = min(dt, 0.25)
-		while left > 0 { let h = min(left, 1.0 / 60); step(h); left -= h }
+		let total = min(dt, 0.25)
+		guard total > 0 else { return }
+		if state == .dragged { dragStep(total) }
+		let n = max(1, Int((total * 60).rounded(.up)))
+		for _ in 0..<n { step(total / Double(n)) }
 	}
 
 	private func step(_ dt: Double) {
@@ -251,11 +263,11 @@ public final class OwlEngine {
 		switch state {
 		case .standing: stand(dt)
 		case .walking(let x): walk(to: x, dt)
-		case .flying: fly()
+		case .flying: fly(dt)
 		case .climbing(let w): climb(w, dt)
 		case .falling: fall(dt)
 		case .tumbling: tumble(dt)
-		case .dragged: dragStep(dt)
+		case .dragged: break
 		case .dizzy:
 			emit(every: 0.5, .stars)
 			if t > dizzyFor { enter(.standing); restUntil = clock + 1 }
@@ -278,7 +290,7 @@ public final class OwlEngine {
 
 	private func enter(_ s: State) {
 		state = s; t = 0; emitAt = 0
-		if s != .tumbling { rotation = 0 }
+		if s != .tumbling && s != .flying { rotation = 0 }
 	}
 
 	private func wake() {
@@ -337,19 +349,42 @@ public final class OwlEngine {
 			if state == .flying { flight = nil; pos = p; settle() }
 			return
 		}
-		flight = (pos, p, min(160, 30 + d * 0.18), max(0.5, Double(d / 430)))
-		ledge = nil; stretch = 1.2
+		let s = world.screen(near: pos), dx = p.x - pos.x, dy = p.y - pos.y
+		let lift = min(130, 24 + d * 0.16), top = max(s.maxY - size.height, pos.y, p.y)
+		
+		let c1 = CGPoint(x: pos.x + dx * 0.18, y: min(top, pos.y + lift + max(0, dy) * 0.55))
+		let c2 = CGPoint(x: p.x - dx * 0.28, y: min(top, p.y + lift * 0.75 + max(0, -dy) * 0.3))
+		let length = (hypot(c1.x - pos.x, c1.y - pos.y) + hypot(c2.x - c1.x, c2.y - c1.y) + hypot(p.x - c2.x, p.y - c2.y) + d) / 2
+		flight = Flight(from: pos, c1: c1, c2: c2, to: p, time: max(0.6, Double(length / 470)), window: ground(at: p)?.id)
+		ledge = nil; stretch = 1.2; wingbeat = 0; effort = 1
 		events.append(.dust)
 		enter(.flying)
 	}
 
-	private func fly() {
+	private func pace(_ u: Double) -> Double {
+		let a = 0.22, b = 0.38, top = 1 / (1 - (a + b) / 2)
+		if u < a { return top * u * u / (2 * a) }
+		if u < 1 - b { return top * (u - a / 2) }
+		return 1 - top * (1 - u) * (1 - u) / (2 * b)
+	}
+
+	private func fly(_ dt: Double) {
 		guard let f = flight else { enter(.falling); return }
-		let u = min(1, t / f.time), e = CGFloat(u * u * (3 - 2 * u)), old = pos
-		pos.x = f.from.x + (f.to.x - f.from.x) * e
-		pos.y = f.from.y + (f.to.y - f.from.y) * e + f.lift * 4 * e * (1 - e) + CGFloat(sin(t * 20)) * 1.5 * CGFloat(1 - u)
-		vel = CGVector(dx: (pos.x - old.x) * 60, dy: (pos.y - old.y) * 60)
-		rotation = max(-0.3, min(0.3, -vel.dx / 1800))
+		let u = min(1, t / f.time), p = f.at(pace(u)), before = f.at(pace(max(0, u - dt / f.time)))
+		vel = CGVector(dx: (p.x - before.x) / CGFloat(dt), dy: (p.y - before.y) / CGFloat(dt))
+
+		let climbing = max(-1, min(1, Double(vel.dy / 260))), landing = u > 0.8 ? (u - 0.8) / 0.2 : 0
+		let want = max(landing, min(1, 0.55 + climbing * 0.8))
+		effort += (max(0, want) - effort) * (1 - exp(-dt * 8))
+		wingbeat += dt * (2.6 + 2.6 * effort)
+
+		let bob = -cos(2 * .pi * (wingbeat - 0.125)) * effort * sin(.pi * u)
+		pos = CGPoint(x: p.x, y: p.y + size.height * 0.04 * CGFloat(bob))
+
+		let way: CGFloat = f.to.x > f.from.x ? 1 : -1
+		let speedy = max(-1, min(1, vel.dx / 620))
+		let lean = -speedy * 0.3 + (abs(f.to.x - f.from.x) > size.width ? way * 0.16 * CGFloat(sin(.pi * landing)) : 0)
+		rotation += (lean * CGFloat(1 - landing * landing) - rotation) * CGFloat(1 - exp(-dt * 11))
 		if u >= 1 {
 			flight = nil; vel = .zero
 			pos = f.to
@@ -423,9 +458,10 @@ public final class OwlEngine {
 	private func dragStep(_ dt: Double) {
 		let to = CGPoint(x: dragTarget.x + dragOffset.dx, y: dragTarget.y + dragOffset.dy)
 		let v = CGVector(dx: (to.x - pos.x) / CGFloat(dt), dy: (to.y - pos.y) / CGFloat(dt))
-		vel.dx += (v.dx - vel.dx) * 0.25; vel.dy += (v.dy - vel.dy) * 0.25
+		let k = CGFloat(1 - exp(-dt * 17))
+		vel.dx += (v.dx - vel.dx) * k; vel.dy += (v.dy - vel.dy) * k
 		pos = to
-		rotation += (max(-0.7, min(0.7, -vel.dx / 1400)) - rotation) * 0.2
+		rotation += (max(-0.7, min(0.7, -vel.dx / 1400)) - rotation) * CGFloat(1 - exp(-dt * 13))
 	}
 
 	// MARK: Standing on things
@@ -455,6 +491,12 @@ public final class OwlEngine {
 			guard let a = old.frames[id], let b = world.frames[id] else { return }
 			hangX += b.minX - a.minX; hangY += b.maxY - a.maxY
 			swing -= (b.minX - a.minX) / size.height * 0.7
+			return
+		}
+		
+		if state == .flying, let id = flight?.window, let a = old.frames[id], let b = world.frames[id] {
+			let dx = b.minX - a.minX, dy = b.maxY - a.maxY
+			flight?.to.x += dx; flight?.to.y += dy; flight?.c2.x += dx; flight?.c2.y += dy
 			return
 		}
 		if case .climbing(let w) = state, let a = old.frames[w.id], let b = world.frames[w.id] { pos.y += b.minY - a.minY; return }
@@ -597,7 +639,9 @@ public final class OwlEngine {
 			p.headDrop = f % 2
 			p.eyes = .open(dx: x > pos.x ? 1 : -1, dy: 0)
 		case .flying:
-			p.left = flap; p.right = flap; p.footL = 1; p.footR = 1
+			let wing: Wing = effort < 0.28 ? .out : [.up, .out, .down, .out][Int(wingbeat * 4) % 4]
+			let tucked = flight.map { t < $0.time * 0.8 } ?? true
+			p.left = wing; p.right = wing; p.footL = tucked ? 1 : 0; p.footR = p.footL
 			p.eyes = .open(dx: vel.dx > 0 ? 1 : -1, dy: 0)
 		case .falling:
 			p.left = flap; p.right = flap; p.eyes = .open(dx: 0, dy: 1)
