@@ -14,6 +14,7 @@ import QuartzCore
 	private var backup: Timer?
 	private var running = false
 	private var lastFrame: TimeInterval = 0, lastCall: TimeInterval = 0
+	private var interval = 1.0 / 60, rescuing = false
 	private var activity: NSObjectProtocol?
 
 	func start(on screen: NSScreen?) {
@@ -31,7 +32,7 @@ import QuartzCore
 		running = false
 		link?.invalidate(); link = nil
 		backup?.invalidate(); backup = nil
-		display = 0; lastFrame = 0; lastCall = 0
+		display = 0; lastFrame = 0; lastCall = 0; rescuing = false
 		stayAwake(false)
 	}
 
@@ -65,13 +66,18 @@ import QuartzCore
 		link = l
 	}
 
-	@objc private func refresh(_ l: CADisplayLink) { frame(l.timestamp) }
+	@objc private func refresh(_ l: CADisplayLink) {
+		// The real pace: in Low Power Mode the screen can be slower than asked.
+		interval = max(1 / Double(rate), min(0.05, l.targetTimestamp - l.timestamp))
+		rescuing = false
+		frame(max(l.targetTimestamp, CACurrentMediaTime()))
+	}
 
 	private func frame(_ t: TimeInterval) {
-		// Don't skip older timestamps: that drops frames when the Mac is busy.
-		lastFrame = max(t, lastFrame + 0.001)
+		lastFrame = max(t, lastFrame)
 		lastCall = CACurrentMediaTime()
-		onFrame(lastFrame)
+		// Without the pool, memory can build up until the next click or key press.
+		autoreleasepool { onFrame(lastFrame) }
 	}
 
 	private func checkSoon(_ delay: TimeInterval) {
@@ -83,14 +89,16 @@ import QuartzCore
 	}
 
 	private func check() {
-		let now = CACurrentMediaTime(), late = now - lastCall > 2.5 / Double(rate)
-		if late && CGDisplayIsAsleep(display) == 0 {
-			#if DEBUG
-			rescues += 1
-			#endif
-			frame(now)
-			if running { checkSoon(1 / Double(rate)) }
-		} else { checkSoon(0.05) }
+		guard CGDisplayIsAsleep(display) == 0 else { checkSoon(0.25); return }
+		let now = CACurrentMediaTime()
+		let patience = rescuing ? interval * 0.9 : interval * 2.5
+		guard now - lastCall >= patience else { checkSoon(max(0.001, lastCall + patience - now)); return }
+		rescuing = true
+		#if DEBUG
+		rescues += 1
+		#endif
+		frame(now)
+		if running { checkSoon(interval) }
 	}
 
 	private func stayAwake(_ on: Bool) {
